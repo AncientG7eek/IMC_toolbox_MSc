@@ -1,0 +1,85 @@
+paths:
+  checkpoint: /raid_encrypted/immucan/models/ImmuVis-603-beta-768-ma1.pth
+  architecture_config: /raid_encrypted/immucan/models/config.ImmuVis-603-beta-768-ma1.yaml
+  panel_config: /raid_encrypted/immucan/kacpie/transfer/603_patch_cache/patch_panel_config.yaml
+  tokenizer_config: /home/kacpie/new_immuvis/configs/all_markers_tokenizer.yaml
+  train_meta: /raid_encrypted/immucan/kacpie/transfer/603_patch_cache/train_meta_table.csv
+  test_meta: /raid_encrypted/immucan/kacpie/transfer/603_patch_cache/test_meta_table.csv
+  output_dir: /raid_encrypted/immucan/kacpie/clinical_results/603_Conv_src_fullcrop_5fold
+
+foundation_model:
+  adapter: immuvis_adapter:ImmuVisAdapter
+  embedding_dim: 768
+
+data:
+  datasets:
+    - danenberg
+    - cords
+  features:
+    - Grade
+    - Relapse
+    - DX.name
+    - ERStatus
+    - ERBB2_pos
+    - PAM50
+  label_column: feature_value
+  patient_column: patient
+  require_patient_grouping: true
+  crop_size: [128, 128]
+  enforce_crop_size: true
+  max_crops_per_image: null
+  min_class_fraction: 0.05
+  normalization: cv_train
+  image_data_config:
+    preprocessing_func: null
+    denoising_func: null
+    scaling_func: percentile
+    normalization_func: null
+    operation_order: [scaling]
+    file_extension: tiff
+
+experiment:
+  device: cuda
+  seed: 42
+  num_folds: 5
+  fold_limit: null
+  batch_size: 16
+  encoder_batch_size: 8
+  marker_batch_size: null
+  num_epochs: 30
+  patience: 10
+  num_workers: 8
+
+head:
+  type: gated_abmil
+  hidden_dim: 256
+  num_heads: 8
+  dropout: 0.0
+  classifier_hidden_dims: []
+
+optimization:
+  head_lr: 1.0e-4
+  encoder_lr: 5.0e-6
+  weight_decay: 1.0e-4
+  freeze_encoder_epochs: 2
+  precision: bf16
+  encoder_optimizer: adamw
+  gradient_checkpointing: true
+  gradient_clip_norm: 1.0
+  strict_checkpoint: true
+
+validation:
+  inner_val_fraction: 0.15
+
+comet:
+  enabled: true
+  required: true
+  project_name: immuvis-clinical
+  workspace: ancientg7eek
+  api_key: null
+  tags: [603_Conv, source_cluster, full_crops, five_fold]
+  offline: false
+  log_code: false
+
+embedding_cache:
+  enabled: false

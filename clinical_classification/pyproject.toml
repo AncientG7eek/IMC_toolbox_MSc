@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "imc-clinical-classification"
+version = "0.1.0"
+description = "Model-agnostic clinical classification experiments for Imaging Mass Cytometry."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.2",
+    "torchvision>=0.17",
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+    "scipy>=1.10",
+    "scikit-image>=0.22",
+    "tifffile>=2024.1.1",
+    "matplotlib>=3.7",
+    "ruamel.yaml>=0.18",
+    "comet-ml>=3.0",
+    "tqdm>=4.66",
+    "loguru>=0.7",
+]
+
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+
+[project.scripts]
+clinical-benchmark = "clinical_benchmark.cli:main"
+clinical-benchmark-classical = "clinical_benchmark.classical.cli:main"
+edoctor = "edoctor.cli:main"
+
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["clinical_benchmark*", "edoctor*", "abmil*"]
+
+
+[tool.setuptools.package-data]
+edoctor = ["configs/*.yaml"]

@@ -1,0 +1,5 @@
+dataset,feature,patient,img_path,feature_value,coords0,coords1,embeddings_file,embedding_idx
+demo,Grade,test-patient-0,test_0.tiff,low,"(0, 0)","(16, 16)",,
+demo,Grade,test-patient-0,test_0.tiff,low,"(0, 16)","(16, 32)",,
+demo,Grade,test-patient-1,test_1.tiff,high,"(0, 0)","(16, 16)",,
+demo,Grade,test-patient-1,test_1.tiff,high,"(0, 16)","(16, 32)",,

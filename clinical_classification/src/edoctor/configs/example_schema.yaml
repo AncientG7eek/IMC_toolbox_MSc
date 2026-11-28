@@ -1,0 +1,33 @@
+features:
+  tissue_type:
+    classes: [breast, lung, skin]
+
+  disease_type:
+    parents: [tissue_type]
+    classes:
+      - invasive_breast_carcinoma
+      - lung_adenocarcinoma
+      - nsclc
+      - melanoma
+    allowed_classes:
+      breast: [invasive_breast_carcinoma]
+      lung: [lung_adenocarcinoma, nsclc]
+      skin: [melanoma]
+
+  grade:
+    parents: [tissue_type, disease_type]
+    conditional_head: true
+    classes: [grade_1, grade_2, grade_3]
+    allowed_classes:
+      breast|invasive_breast_carcinoma: [grade_1, grade_2, grade_3]
+      lung|lung_adenocarcinoma: [grade_1, grade_2, grade_3]
+      lung|nsclc: [grade_1, grade_2, grade_3]
+      skin|melanoma: [grade_1, grade_2, grade_3]
+
+  receptor_status:
+    parents: [tissue_type, disease_type]
+    classes: [negative, positive]
+    allowed_classes:
+      breast|invasive_breast_carcinoma: [negative, positive]
+      lung|lung_adenocarcinoma: [negative, positive]
+      lung|nsclc: [negative, positive]

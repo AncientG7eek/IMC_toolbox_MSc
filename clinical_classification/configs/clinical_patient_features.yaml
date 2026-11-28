@@ -1,0 +1,6 @@
+# Map each clinical dataset to the melted-table feature that contains its
+# patient identifier. The builder copies this value into the explicit
+# `patient` column used by patient-grouped cross-validation.
+danenberg: metabric_id
+cords: Patient_ID
+jackson-basel: PID

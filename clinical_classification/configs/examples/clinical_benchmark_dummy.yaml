@@ -1,0 +1,41 @@
+# Minimal smoke-test configuration using the built-in dummy adapter.
+paths:
+  train_meta: ../../examples/dummy_data/train_meta.csv
+  test_meta: ../../examples/dummy_data/test_meta.csv
+  output_dir: ../../results/dummy
+
+foundation_model:
+  adapter: clinical_benchmark.foundation_models.dummy:DummyFoundationAdapter
+  embedding_dim: 4
+  options:
+    image_roots:
+      train: ../../examples/dummy_data/images/train
+      test: ../../examples/dummy_data/images/test
+
+data:
+  datasets:
+    - demo
+  features:
+    - Grade
+  label_column: feature_value
+  patient_column: patient
+  crop_size: [16, 16]
+  min_class_fraction: 0.0
+  normalization: none
+  frozen_source: live
+  image_data_config: {}
+
+head:
+  type: linear
+
+experiment:
+  device: cpu
+  seed: 42
+  num_folds: 2
+  batch_size: 2
+  encoder_batch_size: 2
+  num_epochs: 2
+  patience: 1
+
+comet:
+  enabled: false

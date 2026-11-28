@@ -1,0 +1,113 @@
+paths:
+  # Set this to the pretrained ImmuVis checkpoint used for the paper reproduction.
+  checkpoint: /raid_encrypted/immucan/models/ImmuVis-603-beta-768-ma1.pth
+  architecture_config: /raid_encrypted/immucan/models/config.ImmuVis-603-beta-768-ma1.yaml
+  # These are the pooled metadata tables consumed by abmil/src/run_abmil.py.
+  train_meta: /home/kacpie/new_immuvis/clinical_benchmark/metadata_tables/ImmuVis-603/ImmuVis-603-beta-768-ma1/train_meta_table.csv
+  test_meta: /home/kacpie/new_immuvis/clinical_benchmark/metadata_tables/ImmuVis-603/ImmuVis-603-beta-768-ma1/test_meta_table.csv
+  output_dir: ../../results/603_Conv
+
+foundation_model:
+  adapter: immuvis_adapter:ImmuVisAdapter
+  embedding_dim: 768
+  options:
+    panel_config: ../examples/all_panels_config.yaml
+    tokenizer_config: ../examples/all_markers_tokenizer.yaml
+
+data:
+  datasets:
+    - danenberg
+    - cords
+  features:
+    - Grade
+    - Relapse
+    - DX.name
+    - ERStatus
+    - ERBB2_pos
+    - PAM50
+  label_column: feature_value
+  min_class_fraction: 0.05
+  normalization: cv_train
+  max_crops_per_image: null
+  # Source images are raw IMC; the stored embeddings were computed from
+  # arcsinh-transformed crops. Apply the same transformation for live/fine-tune.
+  image_data_config:
+    preprocessing_func: arcsinh
+    denoising_func: butterworth
+    scaling_func: percentile
+    normalization_func: null
+    operation_order: [transform, preprocessing, denoising, scaling]
+    file_extension: tiff
+  crop_size: [128, 128]
+  enforce_crop_size: true
+  patient_column: patient
+  require_patient_grouping: true
+
+experiment:
+  device: cuda
+  seed: 42
+  num_folds: 10
+  batch_size: 16
+  encoder_batch_size: 8
+  num_epochs: 100
+  patience: 100
+  num_workers: 8
+
+head:
+  # Default appendix ABMIL probe. For main-paper Table 4 use
+  # --head logistic_regression (or set type: logistic_regression).
+  type: gated_abmil
+  hidden_dim: 256
+  num_heads: 8
+  dropout: 0.0
+  classifier_hidden_dims: []
+
+edoctor:
+  schema: ../edoctor/configs/example_schema.yaml
+  profile_table: /path/to/clinical_profiles.csv
+  primary_feature: disease_type
+  attention_hidden_dim: 128
+  attention_heads: 4
+  context_dim: 64
+  hidden_dim: 256
+  dropout: 0.0
+
+optimization:
+  # head_lr matches the paper classifier optimizer.
+  head_lr: 1.0e-4
+  # Use a lower LR for the pretrained encoder.
+  encoder_lr: 1.0e-5
+  weight_decay: 1.0e-4
+  freeze_encoder_epochs: 1
+  precision: fp32
+  encoder_optimizer: adamw
+  gradient_checkpointing: true
+  gradient_clip_norm: 1.0
+  strict_checkpoint: true
+
+validation:
+  # 0 reproduces the paper protocol, where the outer CV fold is also used for
+  # early stopping. Set to 0.15 or 0.2 for an unbiased exploratory comparison.
+  inner_val_fraction: 0.0
+
+comet:
+  enabled: true
+  project_name: immuvis-clinical
+  workspace: null
+  api_key: null
+  tags: [603_Conv]
+  offline: false
+  log_code: false
+
+embedding_cache:
+  enabled: true
+  path: /raid_encrypted/immucan/kacpie/embeddings
+  warn_size_gb: 70
+  stop_size_gb: 150
+
+edoctor_zero_shot:
+  external_dataset: jackson-basel
+  external_train_meta: /home/kacpie/new_immuvis/clinical_benchmark/metadata_tables/ImmuVis-603_jackson/ImmuVis-603-beta-768-ma1/train_meta_table.csv
+  external_test_meta: /home/kacpie/new_immuvis/clinical_benchmark/metadata_tables/ImmuVis-603_jackson/ImmuVis-603-beta-768-ma1/test_meta_table.csv
+  output_dir: ../clinical_benchmark/results/edoctor_zeroshot
+  validation_fraction: 0.15
