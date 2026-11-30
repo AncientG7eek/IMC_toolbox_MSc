@@ -139,11 +139,11 @@ def _write_page_per_channel_ome(
 
 def _write_blank_tiff(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    # A 2-D single-channel TIFF avoids version-specific PLANARCONFIG
+    # validation when writing a one-sample CYX array.
     tifffile.imwrite(
         path,
-        np.zeros((1, 2, 2), dtype="uint16"),
-        photometric="minisblack",
-        planarconfig="separate",
+        np.zeros((2, 2), dtype="uint16"),
     )
 
 

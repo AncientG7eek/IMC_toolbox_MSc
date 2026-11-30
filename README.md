@@ -43,3 +43,9 @@ for the thesis reproduction protocol.
 Each subproject is an independent Python package with its own
 `pyproject.toml`, tests and environment. Run commands from the relevant
 subdirectory.
+
+## License and citation
+
+This repository is released under the MIT License. See [`LICENSE`](LICENSE)
+and [`CITATION.cff`](CITATION.cff). Third-party provenance and dataset terms
+are described in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

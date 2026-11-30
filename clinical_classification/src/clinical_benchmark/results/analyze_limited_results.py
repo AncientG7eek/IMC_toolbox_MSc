@@ -62,16 +62,14 @@ def _parse_args() -> argparse.Namespace:
         "--finetune-root",
         type=Path,
         default=Path(
-            "/raid_encrypted/immucan/kacpie/clinical_results/"
-            "603_Conv_finetune_src_9crop_5fold_30ep"
+            "results/603_Conv_finetune_src_9crop_5fold_30ep"
         ),
     )
     parser.add_argument(
         "--frozen-root",
         type=Path,
         default=Path(
-            "/raid_encrypted/immucan/kacpie/clinical_results/"
-            "603_Conv_frozen_src_9crop_5fold_20261127"
+            "results/603_Conv_frozen_src_9crop_5fold"
         ),
     )
     parser.add_argument(

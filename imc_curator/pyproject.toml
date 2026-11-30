@@ -8,6 +8,10 @@ name = "imc-curator"
 version = "0.1.0"
 description = "Curate Imaging Mass Cytometry (IMC) datasets into standardized, analysis-ready projects."
 readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Kacper Pietrzyk"},
+]
 requires-python = ">=3.11"
 keywords = [
     "imaging mass cytometry",

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 
@@ -8,6 +8,11 @@ name = "imc-clinical-classification"
 version = "0.1.0"
 description = "Model-agnostic clinical classification experiments for Imaging Mass Cytometry."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [
+    {name = "Kacper Pietrzyk"},
+]
 requires-python = ">=3.11"
 dependencies = [
     "torch>=2.2",
@@ -20,14 +25,14 @@ dependencies = [
     "tifffile>=2024.1.1",
     "matplotlib>=3.7",
     "ruamel.yaml>=0.18",
-    "comet-ml>=3.0",
     "tqdm>=4.66",
     "loguru>=0.7",
 ]
 
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["build>=1.2"]
+logging = ["comet-ml>=3.0"]
 
 
 [project.scripts]

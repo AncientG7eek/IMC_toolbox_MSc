@@ -178,7 +178,6 @@ def paired_fold_comparisons(fold_frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
-    root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(
         description=(
             "Compute paired Wilcoxon comparisons between handcrafted, frozen "
@@ -188,21 +187,15 @@ def _parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--fold-metrics",
         type=Path,
-        default=(
-            root
-            / "clinical_benchmark/classical/results/full/"
-            "603_Conv_input_triplets/"
-            "fold_metrics.csv"
-        ),
+        default=Path("results/classical_input_triplets/fold_metrics.csv"),
         help="fold_metrics.csv or a result directory containing it.",
     )
     parser.add_argument("--model", default="logistic_l2")
     parser.add_argument(
         "--output",
         type=Path,
-        default=(
-            root
-            / "clinical_benchmark/analysis/tables/"
+        default=Path(
+            "results/classical_input_triplets/"
             "input_triplets_logistic_l2_statistics.csv"
         ),
     )

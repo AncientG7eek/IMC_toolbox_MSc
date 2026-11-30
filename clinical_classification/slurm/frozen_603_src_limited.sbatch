@@ -7,14 +7,14 @@
 #SBATCH --time=06:00:00
 #SBATCH --qos=kacpie
 #SBATCH --partition=common
-#SBATCH --error=/home/kacpie/sbatch/frozen_603_src_limited_%j.err
-#SBATCH --output=/home/kacpie/sbatch/frozen_603_src_limited_%j.out
+#SBATCH --error=slurm-logs/frozen_603_src_limited_%j.err
+#SBATCH --output=slurm-logs/frozen_603_src_limited_%j.out
 #SBATCH --job-name=frozen603_9crop
 
 set -euo pipefail
 
-source /home/kacpie/venvs/virtues/bin/activate
-cd /home/kacpie/IMC_toolbox_MSc/clinical_classification
+source "${ENV_ROOT:-.venv}/bin/activate"
+cd "${PROJECT_ROOT:-$(pwd)}"
 
 export PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1

@@ -4,19 +4,18 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=50G
 #SBATCH --time=10:00:00
-#SBATCH --qos=kacpie
 #SBATCH --partition=common
-#SBATCH --error=/home/kacpie/sbatch/edoctor_zeroshot_run_%j.err
-#SBATCH --output=/home/kacpie/sbatch/edoctor_zeroshot_run_%j.out
+#SBATCH --error=slurm-logs/edoctor_zeroshot_run_%j.err
+#SBATCH --output=slurm-logs/edoctor_zeroshot_run_%j.out
 #SBATCH --job-name=edoctor_zeroshot_run
 
 set -euo pipefail
-source /home/kacpie/venvs/virtues/bin/activate
-cd /home/kacpie/IMC_toolbox_MSc/clinical_classification
+source "${ENV_ROOT:-.venv}/bin/activate"
+cd "${PROJECT_ROOT:-$(pwd)}"
 export PYTHONUNBUFFERED=1
 
 CONFIG="${CONFIG:-configs/thesis/clinical_benchmark_603_Conv.yaml}"
-SUITE_ROOT="${SUITE_ROOT:-results/edoctor_crossdomain}"
+SUITE_ROOT="${SUITE_ROOT:-${IMMUVIS_OUTPUT_ROOT:-results}/edoctor_crossdomain}"
 MANIFEST="${SUITE_ROOT}/suite_manifest.csv"
 
 python -m edoctor.build_zeroshot \

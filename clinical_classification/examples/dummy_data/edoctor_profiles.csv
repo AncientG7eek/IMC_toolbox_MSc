@@ -1,0 +1,5 @@
+sample_id,dataset,split,img_path,patient_id,grade
+demo:train_0,demo,train,train_0.tiff,train-patient-0,low
+demo:train_1,demo,train,train_1.tiff,train-patient-1,high
+demo:test_0,demo,test,test_0.tiff,test-patient-0,low
+demo:test_1,demo,test,test_1.tiff,test-patient-1,high

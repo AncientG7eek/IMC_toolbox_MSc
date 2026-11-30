@@ -1,18 +1,18 @@
 paths:
   # Set this to the pretrained ImmuVis checkpoint used for the paper reproduction.
-  checkpoint: /raid_encrypted/immucan/models/ImmuViT-610-beta-768-ma0.pth
-  architecture_config: /raid_encrypted/immucan/models/config.ImmuViT-610-beta-768-ma0.yaml
+  checkpoint: ${IMMUVIS_MODEL_ROOT}/ImmuViT-610-beta-768-ma0.pth
+  architecture_config: ${IMMUVIS_MODEL_ROOT}/config.ImmuViT-610-beta-768-ma0.yaml
   # These are the pooled metadata tables consumed by abmil/src/run_abmil.py.
-  train_meta: /home/kacpie/new_immuvis/clinical_benchmark/metadata_tables/ImmuViT-610/ImmuViT-610-beta-768-ma0/train_meta_table.csv
-  test_meta: /home/kacpie/new_immuvis/clinical_benchmark/metadata_tables/ImmuViT-610/ImmuViT-610-beta-768-ma0/test_meta_table.csv
-  output_dir: ../../results/610_ViT
+  train_meta: ${IMMUVIS_METADATA_ROOT}/ImmuViT-610/ImmuViT-610-beta-768-ma0/train_meta_table.csv
+  test_meta: ${IMMUVIS_METADATA_ROOT}/ImmuViT-610/ImmuViT-610-beta-768-ma0/test_meta_table.csv
+  output_dir: ${IMMUVIS_OUTPUT_ROOT}/610_ViT
 
 foundation_model:
   adapter: immuvis_adapter:ImmuVisAdapter
   embedding_dim: 768
   options:
-    panel_config: ../examples/all_panels_config.yaml
-    tokenizer_config: ../examples/all_markers_tokenizer.yaml
+    panel_config: ${IMMUVIS_ROOT}/configs/all_panels_config.yaml
+    tokenizer_config: ${IMMUVIS_ROOT}/configs/all_markers_tokenizer.yaml
 
 data:
   datasets:
@@ -91,6 +91,6 @@ comet:
 
 embedding_cache:
   enabled: true
-  path: /raid_encrypted/immucan/kacpie/embeddings
+  path: ${IMMUVIS_DATA_ROOT}/embeddings
   warn_size_gb: 70
   stop_size_gb: 150

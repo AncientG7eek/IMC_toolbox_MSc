@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the accompanying thesis."
+title: "A Computational Toolbox for Large-Scale IMC Data and Feature Analysis"
+type: software
+authors:
+  - family-names: Pietrzyk
+    given-names: Kacper
+version: 0.1.0
+date-released: 2026-11-29
+license: MIT

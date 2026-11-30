@@ -23,7 +23,6 @@ from clinical_benchmark.engine import (
     _cpu_state_dict,
     _encode_crops,
     load_encoder,
-    load_runtime_config,
     resolve_device,
     set_seed,
 )
@@ -34,6 +33,7 @@ from clinical_benchmark.foundation_models.base import (
     FoundationRuntime,
 )
 from clinical_benchmark.metrics import classification_loss, targets_for_loss
+from clinical_benchmark.runtime import load_runtime_config
 
 from .head import (
     EdoctorMILHead,

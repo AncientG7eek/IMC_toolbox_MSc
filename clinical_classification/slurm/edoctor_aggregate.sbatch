@@ -4,21 +4,20 @@
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=8G
 #SBATCH --time=00:30:00
-#SBATCH --qos=kacpie
 #SBATCH --partition=common
-#SBATCH --error=/home/kacpie/sbatch/edoctor_aggregate_%j.err
-#SBATCH --output=/home/kacpie/sbatch/edoctor_aggregate_%j.out
+#SBATCH --error=slurm-logs/edoctor_aggregate_%j.err
+#SBATCH --output=slurm-logs/edoctor_aggregate_%j.out
 #SBATCH --job-name=edoctor_aggregate
 
 set -euo pipefail
-source /home/kacpie/venvs/virtues/bin/activate
-cd /home/kacpie/IMC_toolbox_MSc/clinical_classification
+source "${ENV_ROOT:-.venv}/bin/activate"
+cd "${PROJECT_ROOT:-$(pwd)}"
 
-SUITE_ROOT="${SUITE_ROOT:-results/edoctor_suite}"
+SUITE_ROOT="${SUITE_ROOT:-${IMMUVIS_OUTPUT_ROOT:-results}/edoctor_suite}"
 REGISTRY="${REGISTRY:-${SUITE_ROOT}/experiment_registry.csv}"
 SUMMARIES_DIR="${SUMMARIES_DIR:-${SUITE_ROOT}}"
 
-python src/results/experiment_summary.py \
+python -m clinical_benchmark.results.experiment_summary \
   --results-dir "${SUITE_ROOT}/results" \
   --registry "$REGISTRY" \
   --summaries-dir "$SUMMARIES_DIR"

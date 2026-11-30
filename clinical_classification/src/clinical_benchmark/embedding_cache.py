@@ -46,9 +46,11 @@ class EmbeddingCache:
         self.path = Path(
             settings.get(
                 "path",
-                "/raid_encrypted/immucan/kacpie/embeddings",
+                "embeddings_cache",
             )
         ).expanduser()
+        if not self.path.is_absolute():
+            self.path = (Path.cwd() / self.path).resolve()
         self.warn_size_gb = float(settings.get("warn_size_gb", 70))
         self.stop_size_gb = float(settings.get("stop_size_gb", 150))
         self.logger = logger

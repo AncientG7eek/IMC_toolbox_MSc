@@ -52,7 +52,7 @@ same stem as the corresponding source image:
 python -m clinical_benchmark.classical \
   --config configs/thesis/clinical_benchmark_603_Conv.yaml \
   --representations frozen handcrafted cell_masks \
-  --cell-mask-dir "/raid_encrypted/immucan/IMC/immu-vis-other-ds/cords_nsclc_2023/raw/raw_Cell_masks/Cell masks"
+  --cell-mask-dir "/path/to/cords/cell/masks"
 ```
 
 Each mask must be a two-dimensional integer-labelled image with zero as
@@ -63,7 +63,7 @@ Mask ZIP archives are also supported. The preparation stage streams TIFF
 members whose filenames contain `mask` into:
 
 ```text
-clinical_benchmark/classical/results/feature_cache/mask_archives/
+$IMMUVIS_DATA_ROOT/classical_feature_cache/mask_archives/
 ```
 
 There is no need to manually unzip the original paper archives. Filename
@@ -85,8 +85,8 @@ python -m clinical_benchmark.classical \
   --config configs/thesis/clinical_benchmark_603_Conv.yaml \
   --dataset danenberg \
   --representations cell_masks \
-  --cell-mask-dir "/raid_encrypted/immucan/IMC/immu-vis-other-ds/danenberg_breast/MBTMEIMCPublic/Images" \
-  --cell-mask-map "/raid_encrypted/immucan/IMC/immu-vis-other-ds/full_images_list_20122025_mapping_to_full_dir.csv"
+  --cell-mask-dir "/path/to/danenberg/cell/masks" \
+  --cell-mask-map "/path/to/mask_mapping.csv"
 ```
 
 The mapper detects source/new image paths, old mask paths, and columns named
@@ -117,7 +117,7 @@ python -m clinical_benchmark.classical \
   --single-cell-source "/path/to/cords/raw/cp_csv" \
   --single-cell-panel "/path/to/cords/raw/cp_csv/panel.csv" \
   --single-cell-image-map "/path/to/full_image_mapping.csv" \
-  --feature-cache-dir clinical_benchmark/classical/results/feature_cache \
+  --feature-cache-dir "$IMMUVIS_DATA_ROOT/classical_feature_cache" \
   --prepare-features-only
 ```
 
@@ -167,9 +167,9 @@ Run gated ABMIL on embedding, handcrafted crop, and joined crop bags:
 ```bash
 python -m clinical_benchmark.classical.abmil_bag_benchmark \
   --config configs/thesis/clinical_benchmark_603_Conv.yaml \
-  --output-dir clinical_benchmark/classical/results/full/603_Conv_abmil_sources \
+  --output-dir "$IMMUVIS_OUTPUT_ROOT/603_Conv_abmil_sources" \
   --experiment-name 603_Conv_abmil_sources \
-  --feature-cache-dir clinical_benchmark/classical/results/feature_cache \
+  --feature-cache-dir "$IMMUVIS_DATA_ROOT/classical_feature_cache" \
   --representations embedding crop_handcrafted joined \
   --device cuda
 ```
@@ -187,7 +187,7 @@ python -m clinical_benchmark.classical \
   --representations handcrafted cell_masks \
   --cell-mask-dir "/path/to/cell/masks" \
   --cell-mask-map "/path/to/mask_mapping.csv" \
-  --feature-cache-dir clinical_benchmark/classical/results/feature_cache \
+  --feature-cache-dir "$IMMUVIS_DATA_ROOT/classical_feature_cache" \
   --prepare-features-only
 ```
 
@@ -204,7 +204,7 @@ python -m clinical_benchmark.classical \
   --representations frozen handcrafted cell_masks \
   --cell-mask-dir "/path/to/cell/masks" \
   --cell-mask-map "/path/to/mask_mapping.csv" \
-  --feature-cache-dir clinical_benchmark/classical/results/feature_cache \
+  --feature-cache-dir "$IMMUVIS_DATA_ROOT/classical_feature_cache" \
   --require-feature-cache
 ```
 
@@ -213,27 +213,10 @@ table is unavailable. The cache key is based on the source bags,
 preprocessing, panel/tokenizer, and mask configuration, so compatible encoder
 configs can use the same cache.
 
-The repository launchers implement this with a Slurm success dependency:
-
-```bash
-/home/kacpie/scripts/submit_clinical_classical_pipeline.sh
-```
-
-The submitter starts `clinical_classical_prepare.sh` first, then submits
-`clinical_classical_models.sh` with `--dependency=afterok:<prepare-job-id>`.
-The model array will not run if feature preparation fails.
-
-To prioritize two existing jobs and run the classical pipeline after both
-reach any terminal state, submit the dependency gate:
-
-```bash
-/home/kacpie/scripts/submit_clinical_classical_after_ft603.sh
-```
-
-The gate uses `afterany` rather than `afterok`, so failure or cancellation of
-the prerequisite jobs still releases it. When it starts, it repeatedly checks
-QOS capacity and submits the three pipeline jobs only when all can fit within
-the four-submission limit.
+The two commands above are the complete repository-level pipeline. A cluster
+submitter can wrap them in its own Slurm dependency, but no institutional
+launcher is required by the package. Run the preparation command with a
+successful exit before starting the model command when reusing a feature cache.
 
 ## Run
 
@@ -242,7 +225,7 @@ cd clinical_classification
 
 python -m clinical_benchmark.classical \
   --config configs/thesis/clinical_benchmark_603_Conv.yaml \
-  --output-dir clinical_benchmark/classical/results/603_Conv
+  --output-dir "$IMMUVIS_OUTPUT_ROOT/classical_603_Conv"
 ```
 
 Restrict a development run:
@@ -303,8 +286,8 @@ Additional outputs:
 
 ## Marker preprocessing statistics
 
-`configs/marker_ds_stats.csv` is not used as a classical feature table. It is
-loaded as panel metadata and can only normalize each image channel through
+Dataset-derived marker statistics are not distributed with the package. They
+are external panel metadata and can only normalize each image channel through
 `normalization_func: zscore_ds`.
 
 The current benchmark configs set:
@@ -317,5 +300,5 @@ Therefore the marker mean/std lookup is loaded but not applied. Handcrafted
 crop features calculate their marker statistics on the fly from the
 preprocessed crop pixels. Cell-mask features calculate marker statistics from
 cell-labelled pixels on the fly. Setting `normalization_func: zscore_ds` would
-use the dataset/marker mean and standard deviation from
-`marker_ds_stats.csv` before either feature extractor runs.
+use the dataset/marker mean and standard deviation from the external ImmuVis
+panel configuration's `marker_stats` file before either feature extractor runs.

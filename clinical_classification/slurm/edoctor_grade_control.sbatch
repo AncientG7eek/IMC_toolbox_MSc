@@ -4,20 +4,19 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=50G
 #SBATCH --time=10:00:00
-#SBATCH --qos=kacpie
 #SBATCH --partition=common
-#SBATCH --error=/home/kacpie/sbatch/edoctor_grade_control_%j.err
-#SBATCH --output=/home/kacpie/sbatch/edoctor_grade_control_%j.out
+#SBATCH --error=slurm-logs/edoctor_grade_control_%j.err
+#SBATCH --output=slurm-logs/edoctor_grade_control_%j.out
 #SBATCH --job-name=edoctor_grade_ctl
 
 set -euo pipefail
-source /home/kacpie/venvs/virtues/bin/activate
-cd /home/kacpie/IMC_toolbox_MSc/clinical_classification
+source "${ENV_ROOT:-.venv}/bin/activate"
+cd "${PROJECT_ROOT:-$(pwd)}"
 export PYTHONUNBUFFERED=1
 
 BASE_CONFIG="${BASE_CONFIG:-configs/thesis/clinical_benchmark_603_Conv.yaml}"
-SOURCE_SUITE="${SOURCE_SUITE:-results/edoctor_suite}"
-SUITE_ROOT="${SUITE_ROOT:-results/edoctor_grade_control_aligned}"
+SOURCE_SUITE="${SOURCE_SUITE:-${IMMUVIS_OUTPUT_ROOT:-results}/edoctor_suite}"
+SUITE_ROOT="${SUITE_ROOT:-${IMMUVIS_OUTPUT_ROOT:-results}/edoctor_grade_control_aligned}"
 MANIFEST="${SUITE_ROOT}/suite_manifest.csv"
 
 python -m edoctor.build_grade_control \
@@ -113,4 +112,6 @@ print("\n".join(row[column] for column in columns))
     --registry-dataset "$REGISTRY_DATASET"
 done
 
-python -m edoctor.compare_grade_control --suite-root "$SUITE_ROOT"
+python -m edoctor.compare_grade_control \
+  --suite-root "$SUITE_ROOT" \
+  --internal-suite "$SOURCE_SUITE"

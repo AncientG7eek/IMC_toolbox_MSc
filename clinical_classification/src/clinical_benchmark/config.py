@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,12 @@ from clinical_benchmark.foundation_models.base import (
 def _resolve_path(value: str | None, base_dir: Path) -> Path | None:
     if value is None:
         return None
-    path = Path(value).expanduser()
+    expanded = os.path.expandvars(str(value))
+    if "$" in expanded:
+        raise ValueError(
+            f"Unresolved environment variable in path: {value}"
+        )
+    path = Path(expanded).expanduser()
     return path if path.is_absolute() else (base_dir / path).resolve()
 
 

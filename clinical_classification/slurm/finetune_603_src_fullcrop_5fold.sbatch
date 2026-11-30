@@ -7,14 +7,14 @@
 #SBATCH --time=24:00:00
 #SBATCH --qos=kacpie
 #SBATCH --partition=common
-#SBATCH --error=/home/kacpie/sbatch/finetune_603_src_fullcrop_5fold_%j.err
-#SBATCH --output=/home/kacpie/sbatch/finetune_603_src_fullcrop_5fold_%j.out
+#SBATCH --error=slurm-logs/finetune_603_src_fullcrop_5fold_%j.err
+#SBATCH --output=slurm-logs/finetune_603_src_fullcrop_5fold_%j.out
 #SBATCH --job-name=ft603_full_5fold
 
 set -euo pipefail
 
-source /home/kacpie/venvs/virtues/bin/activate
-cd /home/kacpie/IMC_toolbox_MSc/clinical_classification
+source "${ENV_ROOT:-.venv}/bin/activate"
+cd "${PROJECT_ROOT:-$(pwd)}"
 
 export PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1

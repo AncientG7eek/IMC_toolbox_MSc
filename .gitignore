@@ -8,6 +8,7 @@ imc_curator/curated_database/*
 !imc_curator/curated_database/global_marker_names.csv
 clinical_classification/data/
 clinical_classification/results/
+clinical_classification/configs/thesis/env.local
 clinical_classification/src/clinical_benchmark/data/
 clinical_classification/src/clinical_benchmark/embeddings/
 clinical_classification/src/clinical_benchmark/metadata_tables/

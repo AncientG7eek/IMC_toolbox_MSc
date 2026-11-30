@@ -26,7 +26,6 @@ from .foundation_models.base import (
     EncoderHandle,
     FoundationRuntime,
 )
-from .foundation_models.registry import load_adapter
 from .comet_logging import CometTracker, redact_secrets
 from .embedding_cache import EmbeddingCache
 from .data import (
@@ -44,6 +43,7 @@ from .metrics import (
     logits_to_predictions,
     targets_for_loss,
 )
+from .runtime import load_runtime_config
 
 
 def set_seed(seed: int) -> None:
@@ -87,18 +87,6 @@ def _append_log(path: Path, message: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as handle:
         handle.write(message + "\n")
-
-
-def load_runtime_config(config: BenchmarkConfig) -> FoundationRuntime:
-    """Load the configured external foundation-model runtime."""
-    spec = config.foundation_model
-    if spec is None:
-        raise ValueError(
-            "No foundation_model configuration found. Add a "
-            "foundation_model section with an adapter."
-        )
-    adapter = load_adapter(spec.adapter)
-    return adapter.load_runtime(spec, config)
 
 
 def load_encoder(

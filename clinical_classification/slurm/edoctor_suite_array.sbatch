@@ -5,19 +5,18 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=50G
 #SBATCH --time=10:00:00
-#SBATCH --qos=kacpie
 #SBATCH --partition=common
-#SBATCH --error=/home/kacpie/sbatch/edoctor_%A_%a.err
-#SBATCH --output=/home/kacpie/sbatch/edoctor_%A_%a.out
+#SBATCH --error=slurm-logs/edoctor_%A_%a.err
+#SBATCH --output=slurm-logs/edoctor_%A_%a.out
 #SBATCH --job-name=edoctor
 
 set -euo pipefail
-source /home/kacpie/venvs/virtues/bin/activate
-cd /home/kacpie/IMC_toolbox_MSc/clinical_classification
+source "${ENV_ROOT:-.venv}/bin/activate"
+cd "${PROJECT_ROOT:-$(pwd)}"
 export PYTHONUNBUFFERED=1
 
 BASE_CONFIG="${BASE_CONFIG:-configs/thesis/clinical_benchmark_603_Conv.yaml}"
-SUITE_ROOT="${SUITE_ROOT:-results/edoctor_suite}"
+SUITE_ROOT="${SUITE_ROOT:-${IMMUVIS_OUTPUT_ROOT:-results}/edoctor_suite}"
 MANIFEST="${SUITE_ROOT}/suite_manifest.csv"
 
 if [[ ! -f "$MANIFEST" ]]; then

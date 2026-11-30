@@ -1,10 +1,10 @@
 #!/bin/bash
 
 set -euo pipefail
-cd /home/kacpie/IMC_toolbox_MSc/clinical_classification
+cd "${PROJECT_ROOT:-$(pwd)}"
 
 BASE_CONFIG="${BASE_CONFIG:-configs/thesis/clinical_benchmark_603_Conv.yaml}"
-SUITE_ROOT="${SUITE_ROOT:-results/edoctor_suite}"
+SUITE_ROOT="${SUITE_ROOT:-${IMMUVIS_OUTPUT_ROOT:-results}/edoctor_suite}"
 
 export BASE_CONFIG SUITE_ROOT
 

@@ -21,7 +21,7 @@ from clinical_benchmark.data import (
     BenchmarkTask,
     ImageBagStore,
 )
-from clinical_benchmark.engine import load_runtime_config
+from clinical_benchmark.runtime import load_runtime_config
 
 from .features import (
     SampleFeatureTable,

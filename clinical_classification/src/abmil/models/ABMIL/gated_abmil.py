@@ -1,3 +1,9 @@
+"""Gated ABMIL implementation adapted from the ImmuVis MIT project.
+
+This vendored file retains the model used by the thesis comparison. See the
+repository-level ``THIRD_PARTY_NOTICES.md`` for provenance and attribution.
+"""
+
 import torch.nn as nn
 import torch
 import numpy as np

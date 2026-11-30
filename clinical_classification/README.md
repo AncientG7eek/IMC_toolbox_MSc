@@ -22,13 +22,16 @@ scripts/                           metadata, patch-cache and embedding preparati
 configs/examples/                  runnable dummy-adapter examples
 configs/thesis/                    fixed thesis reproduction configurations
 slurm/                             experiment templates
-reproduction/expected/             small aggregate result tables
+tests/                             synthetic and unit-test fixtures
 ```
 
 The mask and CellProfiler single-cell feature extraction used by the shallow
 benchmark lives in `src/clinical_benchmark/classical/`. It is independent of a
 foundation model. The separate `celltyping/` experiments from the ImmuVis
 analysis repository are intentionally not included here.
+
+The repository does not distribute clinical input tables, source images,
+embeddings, checkpoints or generated experiment results.
 
 ## Installation
 
@@ -38,6 +41,15 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 ```
+
+Comet logging is optional:
+
+```bash
+pip install -e ".[logging]"
+```
+
+PyTorch remains a core dependency because source-image and crop feature
+extraction use tensor bags even in the classical benchmark.
 
 The foundation-model package must be installed separately. For the ImmuVis
 example, install the external ImmuVis checkout and its dependencies first.
@@ -128,8 +140,18 @@ grouping across frozen, fine-tuned and classical arms.
 
 Live frozen and fine-tuned modes load source images through the adapter. The
 adapter must apply the same preprocessing used to produce any precomputed
-embeddings. The thesis configurations use arcsinh, Butterworth denoising and
-percentile scaling.
+embeddings.
+
+The raw-image thesis configuration uses:
+
+```text
+arcsinh -> Butterworth denoising -> percentile scaling
+```
+
+The source fine-tuning configurations operate on the already transformed
+quantized patch cache. They intentionally set `preprocessing_func: null` and
+`denoising_func: null` and retain percentile scaling only. Applying arcsinh
+again to patch-cache inputs would double-transform the data.
 
 ## Running experiments
 
@@ -196,7 +218,8 @@ python -m clinical_benchmark \
 The clinical test suite uses the same dummy adapter:
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests -v
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
+  python -m unittest discover -s tests -v
 ```
 
 ## Outputs

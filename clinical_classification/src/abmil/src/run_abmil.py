@@ -1,9 +1,13 @@
+"""Gated ABMIL runner adapted from the ImmuVis MIT project.
+
+See the repository-level ``THIRD_PARTY_NOTICES.md`` for provenance.
+"""
+
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 import argparse
-import os
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
@@ -15,7 +19,6 @@ import numpy as np
 import pandas as pd
 from models.ABMIL.gated_abmil import GatedABMILClassifierWithValidation
 import gc
-import torch
 from sklearn.model_selection import train_test_split, StratifiedKFold
 from torch.utils.data import DataLoader
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score 

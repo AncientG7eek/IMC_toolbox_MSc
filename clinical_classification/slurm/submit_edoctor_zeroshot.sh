@@ -1,10 +1,10 @@
 #!/bin/bash
 
 set -euo pipefail
-cd /home/kacpie/IMC_toolbox_MSc/clinical_classification
+cd "${PROJECT_ROOT:-$(pwd)}"
 
 export CONFIG="${CONFIG:-configs/thesis/clinical_benchmark_603_Conv.yaml}"
-export SUITE_ROOT="${SUITE_ROOT:-results/edoctor_crossdomain}"
+export SUITE_ROOT="${SUITE_ROOT:-${IMMUVIS_OUTPUT_ROOT:-results}/edoctor_crossdomain}"
 
 prepare_id=$(sbatch --parsable slurm/edoctor_zeroshot_prepare.sbatch)
 prepare_id=${prepare_id%%;*}

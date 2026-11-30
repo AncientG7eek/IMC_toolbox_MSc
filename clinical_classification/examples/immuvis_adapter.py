@@ -12,6 +12,7 @@ The ImmuVis architecture, pretraining script and weights remain external.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +41,12 @@ def _resolve_path(value: object, base_dir: Path) -> str | dict[str, object]:
         raise ValueError(
             f"Expected a YAML path or mapping, got {type(value)!r}."
         )
-    path = Path(value).expanduser()
+    expanded = os.path.expandvars(str(value))
+    if "$" in expanded:
+        raise ValueError(
+            f"Unresolved environment variable in path: {value}"
+        )
+    path = Path(expanded).expanduser()
     if not path.is_absolute():
         path = (base_dir / path).resolve()
     return str(path)
@@ -59,6 +65,16 @@ def _load_yaml(value: object, base_dir: Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError(f"Configuration must be a YAML mapping: {path}")
     return dict(data)
+
+
+def _load_yaml_with_base(
+    value: object,
+    fallback_base: Path,
+) -> tuple[dict[str, Any], Path]:
+    if isinstance(value, dict):
+        return dict(value), fallback_base
+    path = Path(str(_resolve_path(value, fallback_base)))
+    return _load_yaml(path, fallback_base), path.parent
 
 
 class ImmuVisAdapter(FoundationModelAdapter):
@@ -108,20 +124,23 @@ class ImmuVisAdapter(FoundationModelAdapter):
         if tokenizer_value is None:
             raise ValueError("ImmuVis tokenizer_config is required.")
 
-        panel_config = _load_yaml(panel_value, base_dir)
+        panel_config, panel_base = _load_yaml_with_base(
+            panel_value,
+            base_dir,
+        )
         tokenizer_config = _load_yaml(tokenizer_value, base_dir)
 
         split_paths = panel_config.get("paths")
         if isinstance(split_paths, dict):
             panel_config["paths"] = {
-                split: _resolve_path(value, base_dir)
+                split: _resolve_path(value, panel_base)
                 for split, value in split_paths.items()
             }
         marker_stats = panel_config.get("marker_stats")
         if isinstance(marker_stats, str):
             stats_path = Path(marker_stats).expanduser()
             if not stats_path.is_absolute():
-                stats_path = (base_dir / stats_path).resolve()
+                stats_path = (panel_base / stats_path).resolve()
             panel_config["marker_stats"] = load_normalization_stats_csv(
                 str(stats_path)
             )

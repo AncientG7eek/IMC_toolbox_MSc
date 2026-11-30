@@ -22,7 +22,7 @@ from clinical_benchmark.data import (
     ImageBagDataset,
     ImageBagStore,
 )
-from clinical_benchmark.engine import load_runtime_config
+from clinical_benchmark.runtime import load_runtime_config
 
 
 POOLING_MEMBERS: dict[str, tuple[str, ...]] = {

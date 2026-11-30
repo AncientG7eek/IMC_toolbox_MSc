@@ -328,7 +328,6 @@ def plot_input_triplets(
 
 
 def _parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
-    root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(
         description=(
             "Plot handcrafted, frozen foundation-model mean-embedding and joined "
@@ -338,24 +337,18 @@ def _parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--fold-metrics",
         type=Path,
-        default=(
-            root
-            / "clinical_benchmark/classical/results/full/"
-            "603_Conv_input_triplets/"
-            "fold_metrics.csv"
-        ),
+        default=Path("results/classical_input_triplets/fold_metrics.csv"),
         help=(
             "fold_metrics.csv or a result directory containing it. "
-            "Defaults to the focused foundation-model input-triplet results."
+            "Defaults to the canonical input-triplet run directory."
         ),
     )
     parser.add_argument("--model", default="logistic_l2")
     parser.add_argument(
         "--output",
         type=Path,
-        default=(
-            root
-            / "clinical_benchmark/analysis/figures/"
+        default=Path(
+            "results/classical_input_triplets/"
             "input_triplets_logistic_l2.png"
         ),
     )

@@ -40,9 +40,9 @@ DEFAULT_MODELS = (
     "ImmuSwin-614-beta-768-ma1",
     "ImmuViT-610-beta-768-ma0",
 )
-DEFAULT_EMBEDDINGS_DIR = Path("/raid_encrypted/immucan/embeddings")
+DEFAULT_EMBEDDINGS_DIR = Path("embeddings")
 DEFAULT_CLINICAL_TABLE = Path(
-    "/home/kacpie/Git/melted_table/results/melted_table.csv"
+    "data/melted_table.csv"
 )
 DEFAULT_PATIENT_CONFIG = (
     Path(__file__).resolve().parents[1] / "configs/clinical_patient_features.yaml"

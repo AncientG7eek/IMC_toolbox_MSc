@@ -1,0 +1,47 @@
+# Minimal EDoctor dry-run configuration using the built-in dummy adapter.
+paths:
+  train_meta: ../../examples/dummy_data/train_meta.csv
+  test_meta: ../../examples/dummy_data/test_meta.csv
+  output_dir: ../../results/edoctor_dummy
+
+foundation_model:
+  adapter: clinical_benchmark.foundation_models.dummy:DummyFoundationAdapter
+  embedding_dim: 4
+  options:
+    image_roots:
+      train: ../../examples/dummy_data/images/train
+      test: ../../examples/dummy_data/images/test
+
+data:
+  datasets:
+    - demo
+  features:
+    - Grade
+  label_column: feature_value
+  patient_column: patient
+  crop_size: [16, 16]
+  min_class_fraction: 0.0
+  normalization: none
+  frozen_source: live
+  image_data_config: {}
+
+experiment:
+  device: cpu
+  seed: 42
+  num_folds: 2
+  batch_size: 2
+  encoder_batch_size: 2
+  num_epochs: 1
+  patience: 1
+
+edoctor:
+  schema: ../../src/edoctor/configs/dummy_schema.yaml
+  profile_table: ../../examples/dummy_data/edoctor_profiles.csv
+  primary_feature: grade
+  attention_hidden_dim: 4
+  attention_heads: 1
+  context_dim: 2
+  hidden_dim: 8
+
+comet:
+  enabled: false

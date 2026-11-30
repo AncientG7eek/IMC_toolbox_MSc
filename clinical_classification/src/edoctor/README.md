@@ -10,7 +10,10 @@ Add an `edoctor` section to an existing clinical benchmark YAML:
 
 ```yaml
 edoctor:
-  schema: ../edoctor/configs/example_schema.yaml
+  # Example path for a YAML file in configs/thesis.
+  # Paths are resolved relative to the benchmark YAML file.
+  schema: ../../src/edoctor/configs/example_schema.yaml
+  # Replace with the patient/image profile table for the run.
   profile_table: /path/to/clinical_profiles.csv
   primary_feature: disease_type
   attention_hidden_dim: 128
@@ -48,6 +51,15 @@ Run a dry check:
 ```bash
 python -m edoctor \
   --config configs/thesis/clinical_benchmark_603_Conv.yaml \
+  --dry-run
+```
+
+The dependency-free smoke configuration uses the built-in dummy adapter and
+the checked-in synthetic profile fixture:
+
+```bash
+python -m edoctor \
+  --config configs/examples/edoctor_dummy.yaml \
   --dry-run
 ```
 
@@ -164,7 +176,7 @@ results/<experiment>/external_predictions.csv
 ```
 
 After both suites finish, `edoctor.analyze_full_matrix` writes
-`clinical_benchmark/results/edoctor_full_matrix_analysis/`:
+`results/edoctor_full_matrix_analysis/` by default:
 
 - `transfer_effects.csv`: pooled-minus-tissue-only effects, with fold-level
   exact sign-flip tests, patient-level paired randomization tests, patient
@@ -174,6 +186,27 @@ After both suites finish, `edoctor.analyze_full_matrix` writes
 - `macro_f1_transfer_forest.png`: effect sizes and 95% intervals.
 - `macro_f1_heatmap.png`: model performance across breast, lung, and Jackson
   domains.
+
+The completed disease-level and exact-path analysis is generated with:
+
+```bash
+python -m edoctor.analyze_paths \
+  --internal-suite results/edoctor_suite \
+  --control-suite results/edoctor_grade_control_aligned \
+  --external-suite results/edoctor_crossdomain \
+  --output-dir results/edoctor_full_matrix_analysis
+```
+
+This writes:
+
+- `path_metrics.csv`: patient-level disease Macro-F1, tissue accuracy and exact
+  tissue-disease-Grade path accuracy, with bootstrap confidence intervals.
+- `disease_and_path_metrics.png`: disease and complete-path comparisons across
+  breast, lung and Jackson domains.
+
+The known-tissue, matched-ABMIL, Jackson transfer and path-analysis experiments
+are complete. The repository distributes code and small regression fixtures,
+not the large prediction archives or images.
 
 ## Components
 
@@ -242,5 +275,5 @@ in parent order.
 - Invalid or missing parent labels are ignored for child loss.
 - Beam search increases the chance of retaining the correct parent path.
 - The current implementation does not add an explicit margin between diseases
-  or grades; this should be evaluated with conditional F1 and complete-path
-  metrics before expanding the model.
+  or grades. Conditional and complete-path metrics expose valid-path errors
+  that marginal feature scores can hide.

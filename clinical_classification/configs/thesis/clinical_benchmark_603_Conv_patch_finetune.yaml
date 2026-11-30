@@ -1,11 +1,11 @@
 paths:
-  checkpoint: /home/kacpie/immuvis/models/ImmuVis-603-beta-768-ma1.pth
-  architecture_config: /home/kacpie/immuvis/models/config.ImmuVis-603-beta-768-ma1.yaml
-  panel_config: /home/kacpie/immuvis/patch_cache/patch_panel_config.yaml
-  tokenizer_config: /home/kacpie/immuvis/code/configs/all_markers_tokenizer.yaml
-  train_meta: /home/kacpie/immuvis/patch_cache/train_meta_table.csv
-  test_meta: /home/kacpie/immuvis/patch_cache/test_meta_table.csv
-  output_dir: /home/kacpie/immuvis/results/603_Conv_finetune
+  checkpoint: ${IMMUVIS_MODEL_ROOT}/ImmuVis-603-beta-768-ma1.pth
+  architecture_config: ${IMMUVIS_MODEL_ROOT}/config.ImmuVis-603-beta-768-ma1.yaml
+  panel_config: ${IMMUVIS_PATCH_CACHE}/patch_panel_config.yaml
+  tokenizer_config: ${IMMUVIS_ROOT}/configs/all_markers_tokenizer.yaml
+  train_meta: ${IMMUVIS_PATCH_CACHE}/train_meta_table.csv
+  test_meta: ${IMMUVIS_PATCH_CACHE}/test_meta_table.csv
+  output_dir: ${IMMUVIS_OUTPUT_ROOT}/603_Conv_finetune
 
 foundation_model:
   adapter: immuvis_adapter:ImmuVisAdapter
