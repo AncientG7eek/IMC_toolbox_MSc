@@ -19,6 +19,7 @@ from imc_curator.config import (
     load_config,
 )
 from imc_curator.completion import complete_datasets
+from imc_curator.error_handling import require_existing_project
 from imc_curator.progress_bar import ProgressManager
 
 
@@ -29,15 +30,13 @@ def examine(
         autocompletion=complete_datasets,
     ),
 ) -> None:
+    """Examine marker, image and clinical metadata and create review forms."""
 
     config = load_config()
     project_dir = get_projects_dir() / name
     logs_dir = get_logs_dir(project_dir=project_dir, config=config)
 
-    if not project_dir.is_dir():
-        raise typer.BadParameter(
-            f"Project directory does not exist: {project_dir}"
-        )
+    require_existing_project(project_dir, name)
 
     manifests_dir = get_manifests_dir(
         project_dir=project_dir,

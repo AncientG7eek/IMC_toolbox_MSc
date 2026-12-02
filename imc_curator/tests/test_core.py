@@ -4,10 +4,12 @@ import csv
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
 import tifffile
 
+from imc_curator.progress_bar import ProgressManager
 from imc_curator.services.curation.finalize.common import (
     ensure_csv,
     read_csv,
@@ -44,6 +46,20 @@ class SignatureTests(unittest.TestCase):
         signature = build_panel_signature(channels)
         self.assertEqual(signature, ["cd3", "sma"])
         self.assertEqual(format_panel_signature(signature), "cd3; sma")
+
+
+class ProgressManagerTests(unittest.TestCase):
+    def test_pause_stops_and_restarts_progress_displays(self) -> None:
+        manager = ProgressManager()
+        manager.stage_progress = Mock()
+        manager.track_progress = Mock()
+
+        with manager.pause():
+            manager.track_progress.stop.assert_called_once()
+            manager.stage_progress.stop.assert_called_once()
+
+        manager.stage_progress.start.assert_called_once()
+        manager.track_progress.start.assert_called_once()
 
 
 class PanelMapTests(unittest.TestCase):

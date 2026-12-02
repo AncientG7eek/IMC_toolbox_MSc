@@ -26,3 +26,6 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+imc_curator/src/imc_curator/commands/plot_multichannel.py
+imc_curator/src/imc_curator/tools/plot_multichannel.py
+imc_curator/tests/test_plot_multichannel.py

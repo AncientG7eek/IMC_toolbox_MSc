@@ -44,7 +44,10 @@ def write_csv(
 
 
 def ensure_csv(
-    path: Path, headers: list[str]
+    path: Path,
+    headers: list[str],
+    *,
+    add_missing: bool = False,
 ) -> tuple[list[str], list[dict[str, str]]]:
     if not path.exists() or path.stat().st_size == 0:
         write_csv(path, headers, [])
@@ -53,6 +56,15 @@ def ensure_csv(
     existing_headers, rows = read_csv(path)
     missing = set(headers) - set(existing_headers)
     if missing:
+        if add_missing:
+            for header in headers:
+                if header in existing_headers:
+                    continue
+                existing_headers.append(header)
+                for row in rows:
+                    row[header] = ""
+            write_csv(path, existing_headers, rows)
+            return existing_headers, rows
         raise ValueError(
             f"{path} is missing required columns: "
             f"{', '.join(sorted(missing))}"

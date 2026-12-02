@@ -21,11 +21,15 @@ from imc_curator.services.discovery.extract.raw_tiff_extractor import (
 from imc_curator.services.discovery.extract.subset_tiffs import (
     subset_images,
 )
+from imc_curator.services.discovery.extract.validation import (
+    validate_extract_regexes,
+)
 from imc_curator.services.discovery.extract.panel_map import (
     init_panel_map,
     remap_tiff_files,
 )
 from imc_curator.completion import complete_datasets
+from imc_curator.error_handling import require_existing_project
 from imc_curator.progress_bar import ProgressManager
 
 
@@ -43,8 +47,7 @@ def extract(
     projects_dir = get_projects_dir()
     project_dir = projects_dir / name
 
-    if not project_dir.is_dir():
-        raise ValueError(f"Project directory does not exist: {project_dir}")
+    require_existing_project(project_dir, name)
 
     curation_manifests_dir = get_manifests_dir(
         project_dir=project_dir,
@@ -59,7 +62,6 @@ def extract(
         project_dir=project_dir,
         config=config,
     )
-    selected_images_dir.mkdir(parents=True, exist_ok=True)
     selected_clinical_dir = get_selected_clinical_dir(
         project_dir=project_dir,
         config=config,
@@ -73,6 +75,10 @@ def extract(
 
     examine_dir = curation_manifests_dir / "examine"
     extract_dir = curation_manifests_dir / "extract"
+
+    validate_extract_regexes(examine_dir)
+
+    selected_images_dir.mkdir(parents=True, exist_ok=True)
     panel_map_path = init_panel_map(extract_dir / "image_panel_map.csv")
 
     with ProgressManager() as progress:

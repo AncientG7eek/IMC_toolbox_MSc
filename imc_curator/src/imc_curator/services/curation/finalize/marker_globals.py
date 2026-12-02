@@ -137,6 +137,7 @@ def update_global_marker_channels(
     marker_names_path: Path,
     extracted_marker_files: list[Path],
     marker_sources: list[tuple[Path, list[dict[str, str]]]],
+    allowed_existing_columns: set[str] | None = None,
 ) -> None:
     panel_by_file = {
         path: _panel_name_from_filename(path)
@@ -157,13 +158,15 @@ def update_global_marker_channels(
     ]
 
     reused_columns: list[str] = []
+    allowed_existing_columns = allowed_existing_columns or set()
     for panel in sorted(set(panel_by_file.values())):
         if panel not in headers:
             headers.append(panel)
             for row in rows:
                 row[panel] = ""
         else:
-            reused_columns.append(panel)
+            if panel not in allowed_existing_columns:
+                reused_columns.append(panel)
 
     if reused_columns:
         typer.echo(

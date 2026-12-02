@@ -50,7 +50,7 @@ INPUT_BY_ID = {spec.input_id: spec for spec in INPUT_SPECS}
 METRICS = (
     ("accuracy", "Accuracy"),
     ("macro_f1", "Macro-F1"),
-    ("auc", "ROC AUC"),
+    ("auc", "AUROC"),
     ("average_precision", "Average precision"),
 )
 REQUIRED_COLUMNS = {
@@ -73,7 +73,7 @@ TASK_DISPLAY_LABELS = {
 }
 MODEL_DISPLAY_LABELS = {
     "class_prior": "training-fold class prior",
-    "logistic_l2": "L2 logistic regression",
+    "logistic_l2": "L2-regularised logistic regression",
 }
 
 

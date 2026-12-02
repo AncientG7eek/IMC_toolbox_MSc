@@ -12,6 +12,8 @@ from imc_curator.commands.preprocess import preprocess
 from imc_curator.commands.adapt import adapt
 from imc_curator.commands.generate import generate
 from imc_curator.commands.delete_dataset import delete_dataset
+from imc_curator.commands.visualize_tiff import visualize_tiff
+from imc_curator.error_handling import handle_user_errors
 
 
 app = typer.Typer(
@@ -35,15 +37,18 @@ def main(
         raise typer.Exit()
 
 
-app.command()(init)
-app.command()(inspect)
-app.command()(populate)
-app.command()(examine)
-app.command()(extract)
-app.command()(curate)
-app.command()(finalize)
-app.command()(preprocess)
-app.command()(adapt)
-app.command(name="generate")(generate)
-app.command(name="generate-experiment", hidden=True)(generate)
-app.command()(delete_dataset)
+app.command()(handle_user_errors(init))
+app.command()(handle_user_errors(inspect))
+app.command()(handle_user_errors(populate))
+app.command()(handle_user_errors(examine))
+app.command()(handle_user_errors(extract))
+app.command()(handle_user_errors(curate))
+app.command()(handle_user_errors(finalize))
+app.command()(handle_user_errors(preprocess))
+app.command()(handle_user_errors(adapt))
+app.command(name="generate")(handle_user_errors(generate))
+app.command(name="generate-experiment", hidden=True)(
+    handle_user_errors(generate)
+)
+app.command()(handle_user_errors(delete_dataset))
+app.command(name="visualize-tiff")(handle_user_errors(visualize_tiff))

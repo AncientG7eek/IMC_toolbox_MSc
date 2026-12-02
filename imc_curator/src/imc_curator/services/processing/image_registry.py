@@ -11,6 +11,7 @@ from imc_curator.config import (
     get_workspace_dir,
     resolve_projects_dir,
 )
+from imc_curator.errors import CuratorUserError
 
 
 REGISTER_COLUMNS = {
@@ -35,17 +36,21 @@ def load_image_register(config: dict) -> pd.DataFrame:
     )
 
     if not register_path.is_file():
-        raise FileNotFoundError(
-            f"Image register not found: {register_path}"
+        raise CuratorUserError(
+            "Curated image register does not exist.\n\n"
+            f"Expected file:\n  {register_path}\n\n"
+            "Run finalization for at least one project before preprocessing."
         )
 
     table = pd.read_csv(register_path)
     missing_columns = REGISTER_COLUMNS - set(table.columns)
 
     if missing_columns:
-        raise ValueError(
-            "Image register is missing columns: "
-            f"{', '.join(sorted(missing_columns))}"
+        raise CuratorUserError(
+            "Curated image register is invalid.\n\n"
+            f"File:\n  {register_path}\n\n"
+            "Missing columns:\n"
+            f"  {', '.join(sorted(missing_columns))}"
         )
 
     return table
@@ -84,7 +89,7 @@ def build_dataset_image_map(
     """Map dataset/panel names to existing images from the register."""
     try:
         table = load_image_register(config)
-    except (FileNotFoundError, ValueError) as exc:
+    except (CuratorUserError, ValueError) as exc:
         return {}, {"register": str(exc)}
 
     canonical_by_casefold = {

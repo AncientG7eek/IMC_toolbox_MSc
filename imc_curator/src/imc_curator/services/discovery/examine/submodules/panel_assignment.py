@@ -41,9 +41,6 @@ def append_assignments(
     entries: dict[str, list[str]],
 ) -> Path:
     """Merge entries into the assignment file and rewrite it."""
-    path = path.expanduser().resolve()
-    path.parent.mkdir(parents=True, exist_ok=True)
-
     assignments = load_assignments(path)
     for panel_file, image_paths in entries.items():
         existing = assignments.setdefault(str(panel_file), [])
@@ -54,10 +51,32 @@ def append_assignments(
                 existing.append(image_path)
                 seen.add(image_path)
 
+    return _write_assignments(path, assignments)
+
+
+def prune_assignments(
+    path: Path,
+    panel_files: set[str],
+) -> Path:
+    """Remove obsolete assignment keys while preserving all other entries."""
+    assignments = load_assignments(path)
+    for panel_file in panel_files:
+        assignments.pop(str(panel_file), None)
+    return _write_assignments(path, assignments)
+
+
+def _write_assignments(
+    path: Path,
+    assignments: dict[str, list[str]],
+) -> Path:
+    """Rewrite the assignment file in deterministic insertion order."""
+    path = path.expanduser().resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+
     lines = [
         "# IMC CURATION — IMAGE TO MARKER PANEL ASSIGNMENTS",
         "",
-        "# Each key is a marker CSV filename.",
+        "# Each key is a canonical marker-panel assignment key.",
         "# Each value lists the images assigned to that marker panel.",
         "",
         "[images_by_marker]",

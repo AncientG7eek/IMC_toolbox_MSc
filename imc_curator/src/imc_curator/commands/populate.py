@@ -16,6 +16,7 @@ from imc_curator.config import (
 from imc_curator.services.discovery.populate.load_report import load_manifest
 from imc_curator.services.discovery.populate.populate import materialize_category
 from imc_curator.completion import complete_datasets
+from imc_curator.error_handling import require_existing_project
 
 
 SEARCH_CATEGORIES = set(
@@ -30,10 +31,13 @@ def populate(
         autocompletion=complete_datasets,
     ),
 ) -> None:
-    
+    """Populate a project from files approved in the inspection manifest."""
+
     config = load_config()
     projects_dir = get_projects_dir()
     project_dir = projects_dir / name
+
+    require_existing_project(project_dir, name)
 
     inputs = load_manifest(project_dir=project_dir, command="inspect")
     

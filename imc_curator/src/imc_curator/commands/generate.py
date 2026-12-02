@@ -6,6 +6,7 @@ import typer
 import yaml
 
 from imc_curator.config import get_curated_file_path, load_config
+from imc_curator.error_handling import require_file
 
 
 def _filter_values(value: object) -> list[str]:
@@ -72,6 +73,14 @@ def generate(
         config,
         "global_image_clinical_file",
     )
+    require_file(
+        path,
+        "Curated image-clinical table",
+        instruction=(
+            "Run finalization for at least one project before generating "
+            "an experiment."
+        ),
+    )
 
     table = pd.read_csv(path)
 
@@ -81,6 +90,10 @@ def generate(
         "value": [],
     }
     if config_file is not None:
+        require_file(
+            config_file,
+            "Experiment filter configuration",
+        )
         filters.update(_load_filter_file(config_file))
     if cohort.strip():
         filters["cohort"] = _filter_values(cohort)

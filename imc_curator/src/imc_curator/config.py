@@ -101,6 +101,12 @@ def _apply_env_overrides(config: dict) -> dict:
     if workspace_dir:
         config["workspace_dir"] = workspace_dir
 
+    visualizations_dir = os.environ.get(
+        "IMC_CURATOR_VISUALIZATIONS_DIR"
+    )
+    if visualizations_dir:
+        config["visualizations_dir"] = visualizations_dir
+
     return config
 
 
@@ -274,6 +280,23 @@ def get_projects_dir() -> Path:
     return projects_dir
 
 
+def get_visualizations_dir(config: dict) -> Path:
+    """Return the root directory for generated visualisations.
+
+    By default, visualisations live beside the configured projects directory.
+    For example, ``data/projects`` produces ``data/visualizations``.
+    """
+
+    configured = config.get("visualizations_dir")
+    if configured:
+        root = Path(str(configured)).expanduser()
+        if not root.is_absolute():
+            root = get_workspace_dir(config) / root
+        return root.resolve()
+
+    return (resolve_projects_dir(config).parent / "visualizations").resolve()
+
+
 def get_archive_extensions() -> set[str]:
     """Return supported archive extensions."""
 
@@ -393,8 +416,22 @@ def get_manifests_dir(project_dir: Path, config: dict) -> Path:
 def get_logs_dir(project_dir: Path, config: dict) -> Path:
     return project_dir / config["logging"]["logs_subdir"]
 
-def get_processed_images_dir(project_dir: Path, config: dict) -> Path:
-    return project_dir / config["project_file_system"]["processed_images_dir"]
+def get_processed_images_dir(
+    project_dir: Path,
+    config: dict,
+) -> Path:
+    """Return the project directory containing analysis-ready TIFFs."""
+    filesystem = config["project_file_system"]
+    configured = filesystem.get(
+        "processed_images_dir",
+        filesystem.get("preprocessed_images_dir", "data/processed"),
+    )
+    return project_dir / configured
+
+
+def get_preprocessed_images_dir(project_dir: Path, config: dict) -> Path:
+    """Deprecated alias for :func:`get_processed_images_dir`."""
+    return get_processed_images_dir(project_dir, config)
 
 def get_unpacked_images_dir(project_dir: Path, config: dict) -> Path:
     return project_dir / config["project_file_system"]["unpacked_images_dir"]

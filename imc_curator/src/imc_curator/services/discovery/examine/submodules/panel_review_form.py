@@ -15,11 +15,20 @@ def _toml_string(value: str) -> str:
     return json.dumps(str(value), ensure_ascii=False)
 
 
+def _toml_string_list(values: list[str]) -> str:
+    items = ",\n".join(
+        f"    {_toml_string(value)}"
+        for value in values
+    )
+    return f"[\n{items},\n]"
+
+
 def create_panel_review(
     *,
     panel_id: str,
     panel_table: pd.DataFrame,
     source_path: str,
+    source_paths: list[str] | None = None,
     markers_output_dir: Path,
     project_dir: Path,
     parsed_columns: bool,
@@ -59,6 +68,7 @@ name = ''
 
 [source]
 path = {_toml_string(source_path)}
+paths = {_toml_string_list(source_paths or [source_path])}
 review_csv = {_toml_string(review_reference)}
 
 [marker_parsing]
@@ -79,6 +89,7 @@ name = ''
 
 [source]
 path = {_toml_string(source_path)}
+paths = {_toml_string_list(source_paths or [source_path])}
 review_csv = {_toml_string(review_reference)}
 
 [marker_parsing]

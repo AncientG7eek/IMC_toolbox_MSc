@@ -1,5 +1,9 @@
 
+import hashlib
 import json
+import shutil
+import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
@@ -11,12 +15,22 @@ from imc_curator.services.discovery.examine.submodules.panel_review_form import 
 from imc_curator.services.discovery.examine.submodules.panel_assignment import (
     append_assignments,
     load_assignments,
+    prune_assignments,
 )
 
 
 REVIEW_COLUMN = "KEEP/REJECT [0/1]"
 MAX_EXAMPLE_IMAGES = 6
 IMAGE_EXTENSIONS = {".tif", ".tiff"}
+
+
+@dataclass(frozen=True)
+class MarkerPanelGroup:
+    """Marker tables with identical normalized content."""
+
+    panel_id: str
+    panel_table: pd.DataFrame
+    source_files: tuple[Path, ...]
 
 
 def toml_string(value: str) -> str:
@@ -35,6 +49,169 @@ def path_for_form(path: Path, project_dir: Path) -> str:
     except ValueError:
         # The file is outside the project directory.
         return str(path)
+
+
+def _normalized_cell(value: object) -> str:
+    if pd.isna(value):
+        return ""
+    return str(value).strip()
+
+
+def _table_payload(table: pd.DataFrame) -> str:
+    """Serialize a panel table without CSV formatting differences."""
+    payload = {
+        "columns": [str(column) for column in table.columns],
+        "rows": [
+            [_normalized_cell(value) for value in row]
+            for row in table.itertuples(index=False, name=None)
+        ],
+    }
+    return json.dumps(
+        payload,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+
+
+def _panel_id_for_table(table: pd.DataFrame) -> str:
+    digest = hashlib.sha1(
+        _table_payload(table).encode("utf-8")
+    ).hexdigest()[:10]
+    return f"panel_{digest}"
+
+
+def _read_marker_table(path: Path) -> pd.DataFrame:
+    if path.suffix.lower() == ".xlsx":
+        return pd.read_excel(path, engine="openpyxl")
+    return pd.read_csv(path)
+
+
+def _group_marker_tables(
+    marker_files: list[Path],
+) -> tuple[list[MarkerPanelGroup], dict[Path, MarkerPanelGroup]]:
+    """Group byte-independent but content-identical marker tables."""
+    groups: dict[str, MarkerPanelGroup] = {}
+    group_by_file: dict[Path, MarkerPanelGroup] = {}
+
+    for marker_file in marker_files:
+        table = _read_marker_table(marker_file)
+        panel_id = _panel_id_for_table(table)
+        existing = groups.get(panel_id)
+        if existing is None:
+            existing = MarkerPanelGroup(
+                panel_id=panel_id,
+                panel_table=table,
+                source_files=(),
+            )
+            groups[panel_id] = existing
+        groups[panel_id] = MarkerPanelGroup(
+            panel_id=panel_id,
+            panel_table=existing.panel_table,
+            source_files=(*existing.source_files, marker_file),
+        )
+        group_by_file[marker_file] = groups[panel_id]
+
+    return list(groups.values()), group_by_file
+
+
+def _untouched_generated_csv_form(
+    *,
+    form_path: Path,
+    review_path: Path,
+    project_dir: Path,
+) -> bool:
+    """Return whether a generated form and review retain their original state."""
+    if not form_path.is_file() or not review_path.is_file():
+        return False
+
+    try:
+        with form_path.open("rb") as form_file:
+            form = tomllib.load(form_file)
+    except (OSError, tomllib.TOMLDecodeError):
+        return False
+
+    panel_name = str(form.get("panel", {}).get("name", "") or "").strip()
+    parsing = form.get("marker_parsing", {})
+    parsing_values = [
+        str(value or "").strip()
+        for value in parsing.values()
+    ]
+    if panel_name or any(parsing_values):
+        return False
+
+    source = form.get("source", {})
+    source_path = Path(str(source.get("path", "")))
+    if not source_path.is_absolute():
+        source_path = project_dir / source_path
+    if not source_path.is_file():
+        return False
+
+    try:
+        source_table = _read_marker_table(source_path)
+        source_table[REVIEW_COLUMN] = 1
+        source_payload = _table_payload(source_table)
+        review_payload = _table_payload(pd.read_csv(review_path))
+    except (OSError, ValueError, pd.errors.ParserError):
+        return False
+
+    return source_payload == review_payload
+
+
+def _remove_superseded_csv_forms(
+    *,
+    markers_output_dir: Path,
+    project_dir: Path,
+    groups: list[MarkerPanelGroup],
+) -> set[str]:
+    """Remove untouched forms generated before CSV panel deduplication."""
+    removed_assignment_keys: set[str] = set()
+
+    for group in groups:
+        if len(group.source_files) < 2:
+            continue
+        for source_file in group.source_files:
+            stem = source_file.stem
+            if stem == group.panel_id:
+                continue
+            form_dir = markers_output_dir / stem
+            form_path = form_dir / f"markers_form_{stem}.toml"
+            review_path = form_dir / f"markers_review_{stem}.csv"
+            if not form_dir.exists():
+                removed_assignment_keys.add(f"{stem}.csv")
+                continue
+            if not _untouched_generated_csv_form(
+                form_path=form_path,
+                review_path=review_path,
+                project_dir=project_dir,
+            ):
+                continue
+
+            expected_files = {
+                form_path.resolve(),
+                review_path.resolve(),
+            }
+            existing_files = {
+                path.resolve()
+                for path in form_dir.rglob("*")
+                if path.is_file()
+            }
+            if not existing_files.issubset(expected_files):
+                continue
+
+            shutil.rmtree(form_dir)
+            removed_assignment_keys.add(f"{stem}.csv")
+
+    return removed_assignment_keys
+
+
+def _active_form_assignment_keys(markers_output_dir: Path) -> set[str]:
+    """Return assignment keys backed by an existing generated panel form."""
+    return {
+        f"{form_path.parent.name}.csv"
+        for form_path in markers_output_dir.glob(
+            "*/markers_form_*.toml"
+        )
+    }
 
 
 
@@ -378,6 +555,35 @@ def examine_marker_and_clinical_tables(
     )
 
     if marker_files:
+        marker_groups, group_by_file = _group_marker_tables(marker_files)
+        removed_assignment_keys = _remove_superseded_csv_forms(
+            markers_output_dir=markers_output_dir,
+            project_dir=project_dir,
+            groups=marker_groups,
+        )
+        existing_assignments = load_assignments(
+            image_to_panel_assign_path
+        )
+        current_assignment_keys = {
+            f"{group.panel_id}.csv"
+            for group in marker_groups
+        }
+        valid_assignment_keys = (
+            _active_form_assignment_keys(markers_output_dir)
+            | current_assignment_keys
+        )
+        orphaned_assignment_keys = (
+            set(existing_assignments) - valid_assignment_keys
+        )
+        assignment_keys_to_prune = (
+            removed_assignment_keys | orphaned_assignment_keys
+        )
+        if assignment_keys_to_prune:
+            prune_assignments(
+                image_to_panel_assign_path,
+                assignment_keys_to_prune,
+            )
+
         existing_assignments = load_assignments(image_to_panel_assign_path)
         assigned_image_paths = {
             image_path
@@ -386,8 +592,8 @@ def examine_marker_and_clinical_tables(
         }
 
         csv_assignments = {
-            marker_file.name: []
-            for marker_file in marker_files
+            f"{group.panel_id}.csv": []
+            for group in marker_groups
         }
         if marker_files:
             first_csv_marker = marker_files[0]
@@ -410,30 +616,30 @@ def examine_marker_and_clinical_tables(
                     ),
                     first_csv_marker,
                 )
-                csv_assignments[matching_marker.name].append(
+                group = group_by_file[matching_marker]
+                csv_assignments[f"{group.panel_id}.csv"].append(
                     relative_image_path
                 )
 
         append_assignments(image_to_panel_assign_path, csv_assignments)
 
-        for markers_file in marker_files:
-            stem = markers_file.stem
-            if markers_file.suffix.lower() == ".xlsx":
-                panel_table = pd.read_excel(
-                    markers_file,
-                    engine="openpyxl",
-                )
-            else:
-                panel_table = pd.read_csv(markers_file)
+        for group in marker_groups:
+            source_paths = [
+                path_for_form(path, project_dir)
+                for path in group.source_files
+            ]
             _, form_path = create_panel_review(
-                panel_id=stem,
-                panel_table=panel_table,
-                source_path=path_for_form(markers_file, project_dir),
+                panel_id=group.panel_id,
+                panel_table=group.panel_table,
+                source_path=source_paths[0],
+                source_paths=source_paths,
                 markers_output_dir=markers_output_dir,
                 project_dir=project_dir,
                 parsed_columns=False,
             )
-            marker_table_forms.append((markers_file.resolve(), form_path))
+            marker_table_forms.append(
+                (group.source_files[0].resolve(), form_path)
+            )
 
     # Generate clinical forms.
     if clinical_path.is_dir():

@@ -35,6 +35,7 @@ def update_global_clinical_values(
     manifest_rows: list[dict[str, str]],
     cohort: str,
     proceed: bool,
+    allowed_existing_cohorts: set[str] | None = None,
 ) -> None:
     headers, rows = ensure_csv(path, CLINICAL_COLUMNS)
     existing = {
@@ -47,6 +48,7 @@ def update_global_clinical_values(
         if row.get("Cohort", "").strip()
     }
     reused_cohorts: list[str] = []
+    allowed_existing_cohorts = allowed_existing_cohorts or set()
 
     for review in manifest_rows:
         original_feature = review.get("original_feature", "").strip()
@@ -55,6 +57,7 @@ def update_global_clinical_values(
         if (
             review_cohort.casefold() in existing_cohorts
             and review_cohort not in reused_cohorts
+            and review_cohort not in allowed_existing_cohorts
         ):
             reused_cohorts.append(review_cohort)
         standardized_feature, standardized_value = (
@@ -112,12 +115,20 @@ def update_global_image_clinical(
     project_name: str,
     relative_images_dir: str,
     proceed: bool,
+    source_images_dir: str = "data/raw/selected",
 ) -> None:
     headers, rows = ensure_csv(path, IMAGE_CLINICAL_COLUMNS)
     headers = list(IMAGE_CLINICAL_COLUMNS)
     rows = [
         {column: row.get(column, "") for column in headers}
         for row in rows
+    ]
+    rows = [
+        row
+        for row in rows
+        if not row.get("relative_path", "").strip().startswith(
+            f"{project_name}/"
+        )
     ]
     existing = {
         tuple(row.get(column, "").strip() for column in IMAGE_CLINICAL_COLUMNS)
@@ -150,6 +161,13 @@ def update_global_image_clinical(
             image = match_row.get("image_path", "").strip()
             if not image:
                 continue
+            image_path = Path(image)
+            source_prefix = Path(source_images_dir)
+            target_prefix = Path(relative_images_dir)
+            if image_path.is_relative_to(source_prefix):
+                image_path = target_prefix / image_path.relative_to(
+                    source_prefix
+                )
 
             for column, value in match_row.items():
                 if column in {"image_path", "image_name", "image_id"}:
@@ -164,7 +182,10 @@ def update_global_image_clinical(
 
                 record = {
                     "global_path": "",
-                    "relative_path": f"{project_name}/{image}",
+                    "relative_path": (
+                        f"{project_name}/"
+                        f"{image_path.as_posix()}"
+                    ),
                     "Cohort": cohort,
                     "Standardized Feature": mapping[0],
                     "Standardized Value": mapping[1],

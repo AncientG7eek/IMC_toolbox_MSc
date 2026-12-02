@@ -7,6 +7,7 @@ from imc_curator.config import get_projects_dir, get_raw_source_dir, load_config
 from imc_curator.services.discovery.init.download import download, import_local
 from imc_curator.services.discovery.init.project import init_project
 from imc_curator.progress_bar import ProgressManager
+from imc_curator.errors import CuratorUserError
 
 
 def is_url(value: str) -> bool:
@@ -68,12 +69,11 @@ def init(
                 )
 
         else:
-            typer.echo(
-                f"{source} is neither an URL nor an existing local path"
-                " Please provide either of these.",
-                err=True,
+            raise CuratorUserError(
+                f"Dataset source {source!r} is not an existing local path "
+                "or a supported URL.\n\n"
+                "Provide a local file or directory, or an HTTP/HTTPS URL."
             )
-            raise typer.Exit(code=1)
 
     typer.echo(
         f"Project initialized: {project_dir}"

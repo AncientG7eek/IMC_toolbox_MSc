@@ -11,6 +11,7 @@ from imc_curator.config import (
     load_config,
 )
 from imc_curator.completion import complete_datasets
+from imc_curator.error_handling import require_existing_project
 
 
 def delete_dataset(
@@ -22,10 +23,7 @@ def delete_dataset(
 ) -> None:
     """Delete a project directory and its curated-database references."""
     project_dir = get_projects_dir() / name
-    if not project_dir.is_dir():
-        raise typer.BadParameter(
-            f"Project directory does not exist: {project_dir}"
-        )
+    require_existing_project(project_dir, name)
 
     confirmed = typer.confirm(
         f"Delete project '{name}' and remove it from the curated database?",
@@ -65,8 +63,11 @@ def delete_dataset(
     removed_relative_paths: set[str] = set()
     removed_panels: set[str] = set()
     removed_cohorts: set[str] = set()
+    remaining_global_names: set[str] = set()
+    remaining_panels: set[str] = set()
+    has_image_register = register_path.is_file()
 
-    if register_path.is_file():
+    if has_image_register:
         register = pd.read_csv(register_path)
         removed_rows = register[
             register["project_name"].astype(str) == name
@@ -98,12 +99,19 @@ def delete_dataset(
 
     shutil.rmtree(project_dir)
 
-    if register_path.is_file():
+    if has_image_register:
         register = pd.read_csv(register_path)
         register = register[
             register["project_name"].astype(str) != name
         ]
         register.to_csv(register_path, index=False)
+        remaining_global_names = {
+            Path(value).name
+            for value in register["global_path"].dropna().astype(str)
+        }
+        remaining_panels = set(
+            register["panel_name"].dropna().astype(str)
+        )
 
     if image_clinical_path.is_file():
         image_clinical = pd.read_csv(image_clinical_path)
@@ -131,23 +139,68 @@ def delete_dataset(
 
     if marker_channels_path.is_file():
         marker_channels = pd.read_csv(marker_channels_path)
-        columns_to_drop = [
-            column
-            for column in marker_channels.columns
-            if column in removed_panels
-        ]
+        columns_to_drop = []
+        if has_image_register:
+            columns_to_drop = [
+                column
+                for column in marker_channels.columns
+                if column != "Marker Name"
+                and column not in remaining_panels
+            ]
         if columns_to_drop:
             marker_channels = marker_channels.drop(
                 columns=columns_to_drop
             )
-            marker_channels.to_csv(marker_channels_path, index=False)
+            typer.echo(
+                "Removed stale marker-panel columns: "
+                + ", ".join(columns_to_drop)
+            )
+        panel_columns = [
+            column
+            for column in marker_channels.columns
+            if column != "Marker Name"
+        ]
+        if panel_columns:
+            has_channel = marker_channels[panel_columns].apply(
+                lambda column: (
+                    column.notna()
+                    & column.astype(str).str.strip().ne("")
+                )
+            )
+            marker_channels = marker_channels[has_channel.any(axis=1)]
+        else:
+            marker_channels = marker_channels.iloc[0:0]
+        marker_channels.to_csv(marker_channels_path, index=False)
 
     for directory in (all_images_dir, split_dir):
         if not directory.is_dir():
             continue
-        for path in directory.rglob("*"):
-            if path.is_symlink() and path.name in removed_global_names:
+        for path in list(directory.rglob("*")):
+            stale_or_removed = (
+                path.name in removed_global_names
+                or (
+                    has_image_register
+                    and path.name not in remaining_global_names
+                )
+            )
+            if path.is_symlink() and stale_or_removed:
                 path.unlink()
+
+    if split_dir.is_dir():
+        directories = sorted(
+            (
+                path
+                for path in split_dir.rglob("*")
+                if path.is_dir() and not path.is_symlink()
+            ),
+            key=lambda path: len(path.parts),
+            reverse=True,
+        )
+        for path in directories:
+            try:
+                path.rmdir()
+            except OSError:
+                pass
 
     typer.echo(
         f"Deleted project '{name}' and its curated-database references."

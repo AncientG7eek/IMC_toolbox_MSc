@@ -5,11 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-import typer
 import yaml
 
 from imc_curator.config import (
     get_curated_file_path,
+    get_curated_subdir,
     get_workspace_dir,
     load_config,
 )
@@ -28,6 +28,7 @@ from imc_curator.services.processing.preprocess import (
 from imc_curator.services.processing.preprocessing import (
     PreprocessingConfig,
 )
+from imc_curator.errors import CuratorUserError
 
 
 TOKENIZER_FILENAME = "all_markers_tokenizer.yaml"
@@ -68,18 +69,6 @@ def _output_path(config: dict, key: str, default: str) -> Path:
     return path
 
 
-def _load_existing_panels(path: Path) -> dict:
-    if not path.is_file():
-        return {}
-
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError:
-        return {}
-
-    return data if isinstance(data, dict) else {}
-
-
 def adapt_immuvis() -> str:
     """Generate tokenizer and panel configs for immuvis."""
     config = load_config()
@@ -113,7 +102,7 @@ def adapt_immuvis() -> str:
         not marker_names_path.is_file()
         or not marker_channels_path.is_file()
     ):
-        raise typer.BadParameter(
+        raise CuratorUserError(
             "Curated-database marker files are missing. Run "
             "`imc-curator finalize <project>` for at least one project "
             "before generating model configuration."
@@ -154,8 +143,14 @@ def adapt_immuvis() -> str:
             marker for _, marker in entries
         ]
 
-    existing = _load_existing_panels(panels_path)
-    paths = existing.get("paths", {"train": "", "test": ""})
+    split_dir = get_curated_subdir(
+        config,
+        "global_split_subdir",
+    )
+    paths = {
+        "train": str((split_dir / "train").resolve()),
+        "test": str((split_dir / "test").resolve()),
+    }
     datasets = sorted(markers_by_dataset)
 
     resolved_preprocess_path = preprocess_config_path(config)
@@ -179,7 +174,10 @@ def adapt_immuvis() -> str:
         dataset_images,
         CLIP_LIMIT_CONFIG,
         preprocessing_by_dataset={
-            dataset: preprocess_config.for_dataset(dataset)
+            dataset: PreprocessingConfig(
+                preprocessing="none",
+                denoising="none",
+            )
             for dataset in datasets
         },
     )

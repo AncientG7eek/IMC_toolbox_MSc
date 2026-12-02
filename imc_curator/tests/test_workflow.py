@@ -21,6 +21,7 @@ import pandas as pd
 import tifffile
 import tomli_w
 
+from imc_curator.config import load_config
 from imc_curator.progress_bar import ProgressManager
 from imc_curator.services.curation.curate.input_loader import (
     load_extracted_clinical,
@@ -58,6 +59,9 @@ from imc_curator.services.discovery.extract.raw_tiff_extractor import (
 from imc_curator.services.discovery.extract.subset_tiffs import (
     _read_tiff_stack,
     subset_images,
+)
+from imc_curator.services.processing.project_preprocessing import (
+    preprocess_project_images,
 )
 
 
@@ -589,6 +593,13 @@ class FullPipelineTestCase(unittest.TestCase):
             images_dir=selected_images,
         )
 
+        with ProgressManager() as progress:
+            preprocess_project_images(
+                project,
+                load_config(),
+                progress=progress,
+            )
+
         # Curate: generate editable review manifests.
         marker_mapping = load_marker_mapping()
         clinical_mapping = load_clinical_mapping()
@@ -641,6 +652,26 @@ class FullPipelineTestCase(unittest.TestCase):
             self.global_root / "global_register_of_images.csv"
         )
         self.assertTrue(register_rows)
+        self.assertIn(
+            "data/processed",
+            register_rows[0]["relative_path"],
+        )
+        self.assertTrue(
+            register_rows[0]["preprocessing_signature"]
+        )
+        self.assertTrue(
+            (project / "data/raw/selected").is_dir()
+        )
+        clinical_rows = _read_csv_rows(
+            self.global_root / "global_image_clinical.csv"
+        )
+        self.assertTrue(clinical_rows)
+        self.assertTrue(
+            all(
+                "data/processed" in row["relative_path"]
+                for row in clinical_rows
+            )
+        )
 
 
 if __name__ == "__main__":

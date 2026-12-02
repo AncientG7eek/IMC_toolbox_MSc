@@ -35,8 +35,13 @@ CHANNEL_COLUMNS = [
 SCAN_COLUMNS = [
     "tiff_path",
     "status",
-    "image_count",
-    "channel_count",
+    "ome_image_count",
+    "ome_channel_count",
+    "series_count",
+    "page_count",
+    "first_series_shape",
+    "first_series_axes",
+    "ome_size_z",
     "error",
 ]
 
@@ -92,8 +97,13 @@ def extract_tiff_metadata(
     scan_record: dict[str, Any] = {
         "tiff_path": relative_path,
         "status": "",
-        "image_count": 0,
-        "channel_count": 0,
+        "ome_image_count": 0,
+        "ome_channel_count": 0,
+        "series_count": 0,
+        "page_count": 0,
+        "first_series_shape": "",
+        "first_series_axes": "",
+        "ome_size_z": "",
         "error": "",
     }
 
@@ -102,13 +112,24 @@ def extract_tiff_metadata(
         with tifffile.TiffFile(tiff_path) as tiff:
             fallback_xml = tiff.ome_metadata
             pages = list(tiff.pages)
+            series_count = len(tiff.series)
+            if tiff.series:
+                first_series = tiff.series[0]
+                scan_record["first_series_shape"] = str(
+                    list(first_series.shape)
+                )
+                scan_record["first_series_axes"] = first_series.axes
+            scan_record["series_count"] = series_count
+            scan_record["page_count"] = len(pages)
 
         if not pages:
             scan_record["status"] = "no_pages"
             return [], scan_record
 
         channel_records: list[dict[str, Any]] = []
-        image_count = 0
+        ome_image_keys: set[str] = set()
+        ome_channel_count = 0
+        ome_size_z_values: set[str] = set()
 
         for page_index, page in enumerate(pages):
             ome_xml = page.description
@@ -148,13 +169,20 @@ def extract_tiff_metadata(
                 if not pixels_elements:
                     continue
 
-                image_count += 1
                 image_name = attribute(image, "Name")
                 image_id = attribute(image, "ID")
+                ome_image_keys.add(
+                    image_id
+                    or f"page:{page_index}:image:{len(ome_image_keys)}"
+                )
 
                 for pixels in pixels_elements:
+                    size_z = attribute(pixels, "SizeZ")
+                    if size_z:
+                        ome_size_z_values.add(size_z)
                     for channel in child_elements(pixels, "Channel"):
                         found_channel = True
+                        ome_channel_count += 1
                         channel_id = attribute(channel, "ID") or (
                             f"Channel:{page_index}"
                         )
@@ -198,10 +226,13 @@ def extract_tiff_metadata(
                     "samples_per_pixel": "",
                 })
 
-        scan_record["image_count"] = image_count
-        scan_record["channel_count"] = len(channel_records)
+        scan_record["ome_image_count"] = len(ome_image_keys)
+        scan_record["ome_channel_count"] = ome_channel_count
+        scan_record["ome_size_z"] = "|".join(
+            sorted(ome_size_z_values)
+        )
 
-        if channel_records:
+        if ome_channel_count:
             scan_record["status"] = "ok"
         else:
             scan_record["status"] = "ome_found_no_channels"

@@ -7,6 +7,10 @@ from imc_curator.services.discovery.inspect.report import write_manifest
 from imc_curator.services.discovery.inspect.scanner import discover
 from imc_curator.file_tree_plotting import save_manifest_tree
 from imc_curator.completion import complete_datasets
+from imc_curator.error_handling import (
+    require_directory,
+    require_existing_project,
+)
 
 
 
@@ -23,20 +27,20 @@ def inspect(
     projects_dir = get_projects_dir()
     project_dir = projects_dir / name
 
-    if not project_dir.exists():
-        raise typer.BadParameter(
-            f"Project does not exist: {project_dir}"
-        )
+    require_existing_project(project_dir, name)
 
     source_dir = get_raw_source_dir(
         project_dir=project_dir,
         config=config,
     )
 
-    if not source_dir.exists():
-        raise typer.BadParameter(
-            f"Source dataset not found: {source_dir}"
-        )
+    require_directory(
+        source_dir,
+        "Source dataset directory",
+        instruction=(
+            "Check that the source data was imported during initialization."
+        ),
+    )
 
     typer.echo("")
     typer.echo(

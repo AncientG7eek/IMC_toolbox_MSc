@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 import tomli_w
+from imc_curator.errors import CuratorUserError
 from imc_curator.services.discovery.signature import (
     build_panel_id,
     build_panel_signature,
@@ -49,7 +50,12 @@ def _extract_value(value: object, pattern: str, field_name: str) -> object:
     if not pattern:
         return value
 
-    match = re.search(pattern, value)
+    try:
+        match = re.search(pattern, value)
+    except re.error as error:
+        raise CuratorUserError(
+            f"Invalid {field_name} regex: {pattern!r}\n\n{error}"
+        ) from None
 
     if match is None:
         raise ValueError(
@@ -395,12 +401,21 @@ def extract_marker_tables(
             )
             info_dir.mkdir(parents=True, exist_ok=True)
             info_path = info_dir / f"{output_stem}.toml"
+            source_path = str(source_config.get("path", ""))
+            source_files = [
+                str(path)
+                for path in (
+                    source_config.get("paths")
+                    or [source_path]
+                )
+            ]
 
             info_data = {
                 "name": safe_name or "",
                 "hash_id": form_path.parent.name.removeprefix("panel_"),
-                "source_file": str(source_config.get("path", "")),
-                "source_type": _source_type(source_config.get("path", "")),
+                "source_file": source_path,
+                "source_files": source_files,
+                "source_type": _source_type(source_path),
                 "images": image_paths,
                 "pre_selection": {
                     "biological_markers": [

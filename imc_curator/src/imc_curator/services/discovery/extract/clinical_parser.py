@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 import pandas as pd
 import tomli_w
 
+from imc_curator.errors import CuratorUserError
+
 if TYPE_CHECKING:
     from imc_curator.progress_bar import ProgressManager
 
@@ -177,14 +179,20 @@ def extract_clinical_tables(
                 f"{form_path}: image_name_regex is required."
             )
 
-        # Validate regex syntax before processing the data.
-        try:
-            re.compile(image_name_regex)
-            re.compile(id_value_regex)
-        except re.error as error:
-            raise ValueError(
-                f"{form_path}: invalid identifier regex: {error}"
-            ) from error
+        for field_name, pattern in (
+            ("image_name_regex", image_name_regex),
+            ("id_value_regex", id_value_regex),
+        ):
+            try:
+                re.compile(pattern)
+            except re.error as error:
+                raise CuratorUserError(
+                    "Invalid clinical identifier regex.\n\n"
+                    f"Form:\n  {form_path}\n"
+                    f"Field: {field_name}\n"
+                    f"Pattern: {pattern!r}\n"
+                    f"Error: {error}"
+                ) from None
 
         for csv_path in (source_csv, review_csv):
             if not csv_path.is_file():

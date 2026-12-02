@@ -217,14 +217,13 @@ class AdaptImmuvisTests(unittest.TestCase):
             projects
             / "demo"
             / "data"
-            / "raw"
-            / "selected"
+            / "processed"
             / "image.tiff"
         )
         image_path.parent.mkdir(parents=True)
         tifffile.imwrite(
             image_path,
-            np.full((2, 8, 8), 5.0, dtype=np.float32),
+            np.full((2, 8, 8), 1.0, dtype=np.float32),
             photometric="minisblack",
             planarconfig="separate",
         )
@@ -242,7 +241,7 @@ class AdaptImmuvisTests(unittest.TestCase):
             [
                 [
                     "",
-                    "demo/data/raw/selected/image.tiff",
+                    "demo/data/processed/image.tiff",
                     "[2, 8, 8]",
                     "panelA",
                     "",
@@ -315,11 +314,19 @@ class AdaptImmuvisTests(unittest.TestCase):
 
         self.assertAlmostEqual(
             panel_config["clip_limits"]["panelA"],
-            float(np.arcsinh(1.0)),
+            1.0,
             places=5,
         )
         self.assertEqual(panel_config["clip_limits"]["panelB"], 5.0)
         self.assertEqual(panel_config["markers"]["panelA"], ["CD3", "SMA"])
+        self.assertEqual(
+            panel_config["paths"]["train"],
+            str((curated / "split/train").resolve()),
+        )
+        self.assertEqual(
+            panel_config["paths"]["test"],
+            str((curated / "split/test").resolve()),
+        )
         self.assertIn("Clip limits:", report)
         self.assertIn("panelA", report)
         self.assertIn("fallback", report)
@@ -354,7 +361,7 @@ arcsinh_scale = 1.0
 
         self.assertAlmostEqual(
             panel_config["clip_limits"]["panelA"],
-            float(np.arcsinh(5.0)),
+            1.0,
             places=5,
         )
         self.assertIn("arcsinh(scale=1)", report)

@@ -165,9 +165,9 @@ imc-curator inspect <cohort>
 imc-curator populate <cohort>
 imc-curator examine <cohort>
 imc-curator extract <cohort>
+imc-curator preprocess <cohort>
 imc-curator curate <cohort>
 imc-curator finalize <cohort>
-imc-curator preprocess
 imc-curator adapt immuvis
 imc-curator generate \
   --cohort <cohort> --feature <feature> --value <value> \

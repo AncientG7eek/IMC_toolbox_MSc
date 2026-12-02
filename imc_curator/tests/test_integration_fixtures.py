@@ -25,6 +25,11 @@ class IntegrationFixtureTests(unittest.TestCase):
         )
         self.assertEqual(scan["status"], "ok")
         self.assertGreater(len(channels), 0)
+        self.assertEqual(scan["page_count"], 49)
+        self.assertEqual(scan["series_count"], 49)
+        self.assertEqual(scan["first_series_shape"], "[64, 64]")
+        self.assertEqual(scan["first_series_axes"], "YX")
+        self.assertEqual(scan["ome_channel_count"], 49)
 
     def test_clinical_xlsx_fixture(self) -> None:
         candidates = list((FIXTURES / "clinical").glob("*.xlsx"))

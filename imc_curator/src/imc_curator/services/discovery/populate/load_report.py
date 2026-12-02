@@ -4,6 +4,7 @@ import tomllib
 from ast import literal_eval
 
 from imc_curator.config import load_config, get_manifests_dir
+from imc_curator.errors import CuratorUserError
 
 CONFIG = load_config()
 
@@ -18,8 +19,13 @@ def load_manifest(project_dir: Path, command: str) -> dict:
     manifest_path = manifests_dir / command / "manifest.toml"
 
     if not manifest_path.exists():
-        raise RuntimeError(
-            f"Manifest not found: {manifest_path}"
+        raise CuratorUserError(
+            "Cannot continue because a required workflow manifest is "
+            f"missing.\n\n"
+            f"Expected file:\n  {manifest_path}\n\n"
+            "Run this step first:\n"
+            f"  imc-curator {command} {project_dir.name}\n\n"
+            "Then retry the command that requires this manifest."
         )
 
     with manifest_path.open("rb") as f:

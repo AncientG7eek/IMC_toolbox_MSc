@@ -43,6 +43,18 @@ class ProgressManager:
         self.stage_progress.stop()
 
     @contextmanager
+    def pause(self) -> Generator[None, None, None]:
+        """Temporarily stop progress rendering for interactive input."""
+        self.track_progress.stop()
+        self.stage_progress.stop()
+
+        try:
+            yield
+        finally:
+            self.stage_progress.start()
+            self.track_progress.start()
+
+    @contextmanager
     def stage(self, description: str) -> Generator[None, None, None]:
         """Display an activity using a spinner."""
         self.stage_progress.console.print()

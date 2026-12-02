@@ -1,7 +1,7 @@
 
 import typer
 
-from imc_curator.config import get_projects_dir
+from imc_curator.config import get_projects_dir, load_config
 from imc_curator.services.curation.curate.standardize import (
     load_marker_mapping,
     load_clinical_mapping,
@@ -14,6 +14,14 @@ from imc_curator.services.curation.curate.manifest_writer import (
     write_curation_manifests,
 )
 from imc_curator.completion import complete_datasets
+from imc_curator.error_handling import (
+    require_directory,
+    require_existing_project,
+)
+from imc_curator.errors import CuratorUserError
+from imc_curator.services.processing.project_preprocessing import (
+    ensure_project_preprocessed,
+)
 
 
 def curate(
@@ -26,26 +34,29 @@ def curate(
     """Suggest mappings and generate editable curation manifests."""
     project_dir = get_projects_dir() / name
 
-    if not project_dir.is_dir():
-        raise typer.BadParameter(
-            f"Project directory does not exist: {project_dir}"
-        )
+    require_existing_project(project_dir, name)
+    ensure_project_preprocessed(project_dir, load_config())
 
     extract_dir = project_dir / "curation_manifests" / "extract"
     marker_dir = project_dir / "metadata" / "markers" / "selected"
     clinical_dir = project_dir / "metadata" / "clinical" / "selected"
 
-    if not marker_dir.is_dir():
-        raise typer.BadParameter(
-            f"Marker extraction directory does not exist: {marker_dir}. "
-            "Run extraction first."
-        )
+    require_directory(
+        marker_dir,
+        "Selected marker metadata directory",
+        instruction=(
+            "Run the extraction step first:\n"
+            f"  imc-curator extract {name}"
+        ),
+    )
 
     marker_files = sorted(marker_dir.glob("*.csv"))
     if not marker_files:
-        raise typer.BadParameter(
-            f"No selected panel tables found in {marker_dir}. "
-            "Run extraction first."
+        raise CuratorUserError(
+            "No selected marker panel tables were found.\n\n"
+            f"Expected CSV files in:\n  {marker_dir}\n\n"
+            "Run the extraction step first:\n"
+            f"  imc-curator extract {name}"
         )
 
     clinical_files = (

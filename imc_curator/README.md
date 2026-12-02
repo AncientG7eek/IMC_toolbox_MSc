@@ -83,9 +83,30 @@ imc-curator inspect <project>
 imc-curator populate <project>
 imc-curator examine <project>
 imc-curator extract <project>
+imc-curator preprocess <project>
 imc-curator curate <project>
 imc-curator finalize <project>
-imc-curator preprocess
+```
+
+During marker examination, CSV and XLSX panel tables with identical normalized
+content receive one canonical panel form. The form records every source table
+path, and all images associated with those source tables are combined under one
+panel assignment.
+
+### Optional utilities
+
+Render a TIFF contact sheet, optionally with one PNG per channel:
+
+```bash
+imc-curator visualize-tiff IMAGE.ome.tiff
+imc-curator visualize-tiff IMAGE.ome.tiff --save-channels
+```
+
+Concatenate compatible CSV/XLSX tables:
+
+```bash
+python -m imc_curator.tools.table_concatenator \
+  OUTPUT.csv INPUT.csv INPUT.xlsx
 ```
 
 After at least one project has been finalized, model-specific configuration
@@ -100,7 +121,7 @@ imc-curator generate \
     --output experiment.csv
 ```
 
-### Preprocessing the curated image database
+### Preprocessing project images
 
 Preprocessing is configured once for the whole curated image database:
 
@@ -108,10 +129,10 @@ Preprocessing is configured once for the whole curated image database:
 <curated_database>/preprocessing.toml
 ```
 
-The first `preprocess` run creates this file with ImmuVis defaults. The
-global `[preprocessing]` and `[denoising]` settings apply to every panel.
-Optional `[datasets.<panel>]` tables override individual fields for one
-panel while inheriting everything else.
+The first project preprocessing run creates this file with ImmuVis defaults.
+The global `[preprocessing]` and `[denoising]` settings apply to every panel.
+Optional `[datasets.<panel>]` tables override individual fields for one panel
+while inheriting everything else.
 
 ```toml
 [preprocessing]
@@ -129,33 +150,42 @@ register_file = "global_register_of_preprocessed_images.csv"
 compression = "zlib"        # zlib | lzw | deflate | none
 ```
 
+The project-level workflow always writes to `<project>/data/processed/`.
+The `directory` and `register_file` fields remain for compatibility with the
+legacy database-level preprocessing API. `compression` still controls the
+project output TIFFs.
+
 Run it with:
 
 ```bash
-imc-curator preprocess
-imc-curator preprocess --dataset panelA --dataset panelB
-imc-curator preprocess --force
-imc-curator preprocess --config path/to/preprocessing.toml
+imc-curator preprocess <project>
+imc-curator preprocess --all
+imc-curator preprocess <project> --force
+imc-curator preprocess <project> --config path/to/preprocessing.toml
 ```
 
-The command writes float32 `CYX` TIFFs to
-`<curated_database>/preprocessed/`, plus
-`global_register_of_preprocessed_images.csv` with source paths, panel
-names, preprocessing signatures, and per-image status. A
-`preprocess_report.toml` records the configuration and run counts.
-Existing outputs are skipped unless `--force` is passed.
+The command writes float32 `CYX` TIFFs to `<project>/data/processed/` and
+records the exact pipeline in
+`<project>/curation_manifests/extract/preprocessing.toml`.
 
-ImmuVis applies its own preprocessing by default. If you train on these
-preprocessed images, set `preprocessing_func: null` and
-`denoising_func: null` in the training config to avoid applying the
+`curate` and `finalize` require a complete preprocessing manifest. Finalization
+registers the preprocessed files as the canonical curated-database images.
+`global_register_of_images.csv` records each image's preprocessing signature
+and manifest path.
+
+After finalization, `data/raw/source` and `data/raw/unpacked` can be deleted
+while `data/raw/selected` is retained for reprocessing. Use
+`imc-curator finalize <project> --purge-raw` to delete the complete
+`data/raw` directory instead.
+
+These images are already analysis-ready. Model training must set
+`preprocessing_func: null` and `denoising_func: null` to avoid applying the
 pipeline twice.
 
 ### ImmuVis preprocessing and clip limits
 
-`imc-curator adapt immuvis` reads the same `preprocessing.toml` (or uses
-ImmuVis defaults if it does not exist), applies that pipeline to the
-curated images referenced by `global_register_of_images.csv`, and
-estimates clip limits:
+`imc-curator adapt immuvis` reads the canonical preprocessed images referenced
+by `global_register_of_images.csv` and estimates clip limits from those pixels:
 
 ```text
 arcsinh(x / 5) -> Butterworth low-pass filter (cutoff 0.2)
