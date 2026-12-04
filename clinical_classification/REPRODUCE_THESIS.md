@@ -3,6 +3,8 @@
 This guide maps the thesis chapters to the code in this repository. It is
 separate from the generic plug-in guide because it fixes the external ImmuVis
 checkpoints, metadata tables, folds and result tables used in the thesis.
+It targets version 0.1.0; the cited repository commit identifies the submitted
+snapshot.
 
 The generic API and adapter contract are in [`README.md`](README.md).
 
@@ -238,6 +240,35 @@ outputs are not distributed in this repository; the commands above regenerate
 them. The preprocessed patch cache already has arcsinh and Butterworth applied,
 so the fine-tuning configurations disable both and retain percentile scaling
 only.
+
+The completed statistical and plotting analyses use the following scripts:
+
+```bash
+python src/clinical_benchmark/results/analyze_limited_results.py \
+  --finetune-root "$IMMUVIS_OUTPUT_ROOT/603_Conv_finetune_src_9crop_5fold_30ep" \
+  --frozen-root "$IMMUVIS_OUTPUT_ROOT/603_Conv_frozen_src_9crop_5fold" \
+  --output-dir "$IMMUVIS_OUTPUT_ROOT/analysis_limited"
+
+python src/clinical_benchmark/results/analyze_crop_effect.py \
+  --nine-root "$IMMUVIS_OUTPUT_ROOT/603_Conv_frozen_src_9crop_5fold" \
+  --full-root "$IMMUVIS_OUTPUT_ROOT/603_Conv_frozen_src_fullcrop_5fold" \
+  --output-dir "$IMMUVIS_OUTPUT_ROOT/analysis_crop_effect"
+
+python src/clinical_benchmark/results/analyze_backbone_folds.py \
+  --results-root "$IMMUVIS_OUTPUT_ROOT" \
+  --output-dir "$IMMUVIS_OUTPUT_ROOT/analysis_backbone_folds"
+
+python src/clinical_benchmark/results/plot_training_curves.py \
+  --finetune-root "$IMMUVIS_OUTPUT_ROOT/603_Conv_finetune_src_9crop_5fold_30ep" \
+  --output-dir "$IMMUVIS_OUTPUT_ROOT/analysis_training_curves"
+
+python src/clinical_benchmark/results/analyze_grade_factorial.py \
+  --frozen-nine "$IMMUVIS_OUTPUT_ROOT/603_Conv_frozen_src_9crop_5fold/gated_abmil/frozen/danenberg__Grade" \
+  --fine-nine "$IMMUVIS_OUTPUT_ROOT/603_Conv_finetune_src_9crop_5fold_30ep/danenberg/finetune/danenberg__Grade" \
+  --frozen-full "$IMMUVIS_OUTPUT_ROOT/603_Conv_frozen_src_fullcrop_5fold/gated_abmil/frozen/danenberg__Grade" \
+  --fine-full "$IMMUVIS_OUTPUT_ROOT/603_Conv_finetune_src_fullcrop_5fold/danenberg_Grade/finetune/danenberg__Grade" \
+  --output-dir "$IMMUVIS_OUTPUT_ROOT/analysis_grade_factorial"
+```
 
 ## Chapter 6: shallow-model benchmark
 
